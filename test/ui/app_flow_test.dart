@@ -91,6 +91,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('plays 60 levels in a row through the real screens', (
+    tester,
+  ) async {
+    final state = await start(tester);
+    await tester.tap(find.text('Play'));
+    await _run(tester, 400);
+    for (var number = 1; number <= 60; number++) {
+      final level = await levels.level(number);
+      for (final Move(:from, :to) in const Solver().solve(level.board).moves) {
+        await _tapTube(tester, from);
+        await _tapTube(tester, to);
+      }
+      // Taps are instant, so the whole level is still queued here.
+      for (var i = 0; find.text('Next').evaluate().isEmpty; i++) {
+        expect(i, lessThan(1500), reason: 'level $number never finished');
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(state.save.level, number + 1);
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.tap(find.text('Next'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull, reason: 'level $number');
+    }
+    expect(state.save.results, hasLength(60));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('undo, extra tube and restart work from the bar', (tester) async {
     await start(tester, const SaveData(level: 12));
     await tester.tap(find.text('Play'));

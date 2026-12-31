@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../config/app_config.dart';
 import '../config/feature_flags.dart';
 import '../data/level_repository.dart';
 import '../data/save_data.dart';
@@ -28,7 +29,13 @@ class AppState extends ChangeNotifier {
   static Future<AppState> load() async {
     final store = PreferencesSaveStore();
     final (levels, save) = await (LevelRepository.load(), store.load()).wait;
-    final state = AppState(levels: levels, store: store, save: save);
+    final state = AppState(
+      levels: levels,
+      store: store,
+      save: AppConfig.startLevel > 0
+          ? save.copyWith(level: AppConfig.startLevel)
+          : save,
+    );
     // Sounds may finish loading after the first screen is up.
     unawaited(state.audio.load());
     return state;

@@ -32,6 +32,7 @@ class _GameScreenState extends State<GameScreen> {
   ({int coins, int stars})? _win;
   bool _stuckDismissed = false;
   bool _boardSettled = true;
+  Timer? _winTimer;
 
   @override
   void initState() {
@@ -41,6 +42,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    _winTimer?.cancel();
     _controller?.dispose();
     super.dispose();
   }
@@ -84,12 +86,15 @@ class _GameScreenState extends State<GameScreen> {
     setState(() => _boardSettled = true);
     final controller = _controller!;
     if (!controller.isWon || _win != null) return;
+    // Save right away, then let the last cork land before the panel covers it.
     final level = controller.level;
+    final stars = level.starsFor(controller.moves);
     final coins = _app.completeLevel(level, moves: controller.moves);
-    _app.audio.play(Sfx.win);
-    _app.haptics.heavy();
-    setState(() {
-      _win = (coins: coins, stars: level.starsFor(controller.moves));
+    _winTimer = Timer(const Duration(milliseconds: 650), () {
+      if (!mounted) return;
+      _app.audio.play(Sfx.win);
+      _app.haptics.heavy();
+      setState(() => _win = (coins: coins, stars: stars));
     });
   }
 

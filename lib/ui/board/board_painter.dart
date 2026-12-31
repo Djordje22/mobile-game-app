@@ -302,7 +302,7 @@ class BoardPainter extends CustomPainter {
 
     final color = liquids[pour.event.color].color;
     final swell = 1 + 0.12 * math.sin(scene.clock * 38);
-    final width = _w * 0.17 * swell;
+    final width = _w * 0.21 * swell;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTRB(top.dx - width / 2, from, top.dx + width / 2, to),
