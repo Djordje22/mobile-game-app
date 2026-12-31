@@ -2,6 +2,48 @@
 
 Newest entry first.
 
+## 2026-12-31: v0.4.0, nine languages and Google Play preparation (Phases 7 and 8)
+
+**Done**
+
+- The game speaks English, German, Spanish, French, Indonesian, Italian,
+  Portuguese (BR), Serbian (Latin) and Turkish. It follows the phone, and
+  Settings has a choice.
+- `test/ui/language_test.dart` opens every screen in every language on two small
+  phones, one of them with the largest system text. It fails on overflow, cut
+  text and words that break in the middle.
+- Developer website with the privacy policy: <https://djordje22.github.io>.
+- Store texts in nine languages, seven screenshots per language, the feature
+  graphic, a themed icon and a splash picture.
+- `tool/bundle.sh` builds and checks the AAB for Google Play.
+- STORE_LISTING.md and PLAY_CONSOLE.md, with an answer for every form.
+
+**Decisions**
+
+- Fredoka lacks đ, Đ, ş and Ş. `tool/extend_font.py` builds them from its own
+  shapes. The font license allows this. The file also became half as large.
+- Text grows with the system setting up to 115%. More would break the panels.
+- Screenshots are drawn from the real widgets by a test, so they can be redone
+  in all languages with one command after every change of the look.
+- The privacy policy says that Firebase is not in the game yet. Update it before
+  Phase 6 ships.
+
+**Fixed**
+
+- The No Ads offer was cramped on phones and unreadable at 320 px, with one
+  letter per line. The price button now sits below the text there.
+- Screen readers merged the back button with the title next to it.
+- A long coin count could push the buttons off a small screen.
+
+**Open issues**
+
+- The translations were not checked by native speakers. Ask the testers.
+- Real ads and payments still need the owner's accounts.
+- Leaving a level loses the moves made in it.
+
+**Next:** the owner's accounts (MANUAL_STEPS.md). Without them: gameplay video,
+daily reminder, saving a level in progress, backlog.
+
 ## 2026-12-31: v0.3.0, ads and purchases (Phases 4 and 5)
 
 **Done**

@@ -3,6 +3,25 @@
 What only the owner can do, in order. Nothing earns money before steps 1 to 5
 are done. Fees and rules were checked on 2026-12-31.
 
+## 0. Decide what becomes public
+
+Google shows some of the developer's details to everyone on Google Play. For a
+personal account these are your **legal name, country and developer email**. For
+an app that earns money, Google also shows your **full home address**, and
+traders must show a **phone number** too. It comes from the payments profile.
+
+- A **personal account** is the quickest way, with the address above in public.
+- An **organization account** shows the company's address and phone instead. It
+  needs a registered business and a free D-U-N-S number. It also skips the test
+  with 12 testers.
+
+Every account must declare whether it is a trader. New accounts do it at once,
+older ones by 2027-02-01. Someone who earns money with a game regularly is
+usually a trader. Ask an accountant how to register this income in Serbia.
+
+Sources: [required information](https://support.google.com/googleplay/android-developer/answer/13628312),
+[trader status](https://support.google.com/googleplay/android-developer/answer/17594752).
+
 ## 1. Google Play developer account
 
 1. Open <https://play.google.com/console/signup> and create a **personal**
@@ -37,11 +56,22 @@ are done. Fees and rules were checked on 2026-12-31.
 
 The next version made with `tool/release.sh` then shows real ads.
 
+7. **Apps > app-ads.txt** shows a line with your publisher ID. Send it to the
+   developer, or put it into
+   [app-ads.txt](https://github.com/Djordje22/Djordje22.github.io/blob/main/app-ads.txt)
+   yourself. Without it, many advertisers do not bid.
+
 ## 3. Upload the game to a closed test
 
-The developer has to prepare this first (Phase 8): the store listing, the
-privacy policy page and the signed AAB. Products can only be bought after a
-version with billing is on a testing track.
+1. Download `gluggle-store-assets.zip` from the
+   [latest release](https://github.com/Djordje22/mobile-game-app/releases). It
+   has the icon, the banner, and the texts and screenshots in nine languages.
+2. Create the app and fill in the forms with [PLAY_CONSOLE.md](PLAY_CONSOLE.md).
+   It has an answer for every question.
+3. Ask the developer for the AAB after step 2, so that it contains your ad IDs.
+   Upload it to a closed test.
+
+Products can only be bought after a version with billing is on a testing track.
 
 **The first upload fixes the application ID `com.djordjebojovic.gluggle`
 forever.** Confirm it before you upload.

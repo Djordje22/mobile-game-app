@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Google Play feature graphic, 1024x500. Export with tool/feature_graphic.sh. -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Fredoka; src: url(../assets/fonts/Fredoka.ttf); font-weight: 300 700; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1024px; height: 500px; overflow: hidden; font-family: Fredoka; position: relative;
+    background: linear-gradient(#F3F7FF, #B9CEFF); }
+  .bubble { position: absolute; border-radius: 50%; background: #ffffff66; }
+  h1 { position: absolute; left: 46px; top: 176px; font-size: 116px; line-height: 1.15; font-weight: 700; display: flex; }
+  h1 span { -webkit-text-stroke: 20px #fff; paint-order: stroke fill; }
+  h1 span:nth-child(odd) { transform: translateY(5px); }
+  h1 span:nth-child(even) { transform: translateY(-5px); }
+  svg { position: absolute; right: 34px; top: 0; overflow: visible; }
+</style>
+<div class="bubble" style="width:300px;height:300px;left:-90px;top:300px"></div>
+<div class="bubble" style="width:210px;height:210px;left:420px;top:-90px"></div>
+<div class="bubble" style="width:260px;height:260px;right:-70px;top:270px"></div>
+<h1><span style="color:#EF3340">G</span><span style="color:#FF8412">l</span><span style="color:#FFD60A">u</span><span style="color:#22A447">g</span><span style="color:#2FD4F2">g</span><span style="color:#2563EB">l</span><span style="color:#8B2FE0">e</span></h1>
+<svg width="420" height="500" viewBox="0 0 420 500">
+  <defs>
+    <linearGradient id="shade"><stop offset="0" stop-opacity=".10"/><stop offset=".22" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".14"/></linearGradient>
+    <clipPath id="t"><path d="M0 0H84V196A42 42 0 0 1 0 196Z"/></clipPath>
+    <g id="glass"><path d="M0 0H84V196A42 42 0 0 1 0 196Z" fill="none" stroke="#8FA5DC" stroke-width="6"/><rect x="-10" y="-10" width="104" height="18" rx="9" fill="#fff" stroke="#8FA5DC" stroke-width="5"/></g>
+  </defs>
+  <g transform="translate(20 214)"><g clip-path="url(#t)"><rect width="84" height="240" fill="#ffffffaa"/><rect y="150" width="84" height="90" fill="#22A447"/><rect y="86" width="84" height="64" fill="#FFD60A"/><ellipse cx="42" cy="86" rx="42" ry="9" fill="#FFEB80"/><rect width="84" height="240" fill="url(#shade)"/></g><use href="#glass"/></g>
+  <g transform="translate(160 214)"><g clip-path="url(#t)"><rect width="84" height="240" fill="#ffffffaa"/><rect y="172" width="84" height="70" fill="#2563EB"/><rect y="104" width="84" height="68" fill="#FF5C8A"/><ellipse cx="42" cy="104" rx="42" ry="9" fill="#FFB3C9"/><rect width="84" height="240" fill="url(#shade)"/></g><rect x="34" y="-66" width="17" height="172" rx="8.5" fill="#FF5C8A"/><use href="#glass"/></g>
+  <g transform="translate(300 214)"><g clip-path="url(#t)"><rect width="84" height="240" fill="#ffffffaa"/><rect y="40" width="84" height="200" fill="#8B2FE0"/><rect width="84" height="240" fill="url(#shade)"/></g><use href="#glass"/><rect x="8" y="-34" width="68" height="34" rx="9" fill="#E2A766"/><rect x="8" y="-34" width="68" height="12" rx="6" fill="#F2C48C"/></g>
+  <g transform="translate(196 142) rotate(64) translate(-84 0)"><g clip-path="url(#t)"><rect width="84" height="240" fill="#ffffffaa"/><path d="M-6 178L90 -8V240H-6Z" fill="#FF5C8A"/><rect width="84" height="240" fill="url(#shade)"/></g><use href="#glass"/></g>
+</svg>

@@ -183,22 +183,24 @@ $19.99 and more.
 ## Phase 7: Localization
 
 - [x] `flutter_localizations` with ARB files: English (default), German, French, Spanish, Portuguese (BR), Italian, Turkish, Indonesian, Serbian (Latin)
-- [ ] Localized store listing texts
+- [x] Localized store listing texts, in `store/listing/`
 
 ## Phase 8: Release, tag `v1.0.0`
 
-- [ ] Final name confirmed. Store title at most 30 characters.
+- [x] Final name confirmed. Store title at most 30 characters.
 - [x] Original vector icon, adaptive icon. Source SVG in `design/`, sizes from `tool/generate_icons.sh`.
-- [ ] Splash artwork, themed (monochrome) icon
+- [x] Splash artwork, themed (monochrome) icon
 - [x] Permanent signing key, gitignored `android/key.properties`
 - [ ] **Owner:** back up the signing key folder outside this Mac
 - [ ] Play App Signing with the same key (see Decisions). Build with `--flavor play`.
-- [ ] R8 config, obfuscated release AAB with split debug info, Crashlytics symbols
-- [ ] Verify target SDK 36 and 16 KB page compatibility
-- [ ] Developer site in `Djordje22.github.io` (does not exist yet): `/app-ads.txt`, `/gluggle/privacy.html`, `/gluggle/`. **Owner:** AdMob publisher ID.
-- [ ] `docs/STORE_LISTING.md`: title, short (80) and full (4,000) descriptions, localized versions, feature graphic 1024x500, at least 6 real screenshots with captions
-- [ ] `docs/PLAY_CONSOLE.md`: content rating, 13+ audience, contains ads, advertising ID, Data safety answers, category, closed testing (12+ testers for 14 continuous days, recruit 15+), pre-launch report
-- [x] [MANUAL_STEPS.md](MANUAL_STEPS.md): ordered owner checklist. Extend it with Firebase and the store listing.
+- [x] R8 config, obfuscated release AAB with split debug info (`tool/bundle.sh`)
+- [ ] Crashlytics symbols (Phase 6)
+- [x] Verify target SDK 36 and 16 KB page compatibility (`tool/bundle.sh` checks both)
+- [x] Developer site in the `Djordje22.github.io` repo: `/app-ads.txt`, `/gluggle/privacy.html`, `/gluggle/`
+- [ ] **Owner:** AdMob publisher ID for `app-ads.txt`. The line there is a comment until then.
+- [x] `docs/STORE_LISTING.md`: title, short (80) and full (4,000) descriptions, localized versions, feature graphic 1024x500, at least 6 real screenshots with captions
+- [x] `docs/PLAY_CONSOLE.md`: content rating, 13+ audience, contains ads, advertising ID, Data safety answers, category, closed testing (12+ testers for 14 continuous days, recruit 15+), pre-launch report
+- [x] [MANUAL_STEPS.md](MANUAL_STEPS.md): ordered owner checklist. Extend it with Firebase in Phase 6.
 - [ ] GitHub release with the AAB and a signed APK. Check that a sideloaded copy updates to the Play version.
 
 ## Backlog, highest impact first

@@ -196,6 +196,40 @@ void main() {
     });
   });
 
+  testWidgets('the player picks a language in Settings', (tester) async {
+    final levels = (await tester.runAsync(
+      () => LevelRepository.load(rootBundle),
+    ))!;
+    final store = MemorySaveStore();
+    await tester.pumpWidget(
+      GluggleApp(
+        state: AppState(
+          levels: levels,
+          store: store,
+          save: const SaveData(level: 9),
+          haptics: HapticsService(enabled: false),
+        ),
+      ),
+    );
+    await _run(tester, 200);
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await _run(tester, 500);
+    expect(find.text('Automatic'), findsOneWidget);
+    await tester.tap(find.text('Language'));
+    await _run(tester, 500);
+    await tester.ensureVisible(find.text('Srpski'));
+    await tester.pump();
+    await tester.tap(find.text('Srpski'));
+    await _run(tester, 500);
+    expect(find.text('Podešavanja'), findsOneWidget);
+    expect(store.data.language, 'sr');
+    expect(SaveData.fromJson(store.data.toJson()).language, 'sr');
+    await tester.tap(find.bySemanticsLabel('Početna'));
+    await _run(tester, 500);
+    expect(find.text('Nivo 9'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   // The second phone is common, and set to the largest system text.
   for (final (language, size, textScale) in [
     for (final language in GameLanguage.values) ...[

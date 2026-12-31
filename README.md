@@ -31,7 +31,10 @@ Google's test ads and a simulated store. It installs next to the real game.
 
 There are two Android flavors. `sideload` is the default and updates itself
 from GitHub releases. `play` is for Google Play and uses Play's in-app updates:
-`flutter build appbundle --release --flavor play`.
+`tool/bundle.sh` builds and checks its AAB.
+
+All text is in `lib/l10n/app_<language>.arb`. `flutter pub get` turns it into
+Dart code. The store texts are in `store/listing/`.
 
 | Path | Contents |
 |---|---|

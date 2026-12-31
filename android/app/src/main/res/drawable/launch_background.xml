@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
+    <!-- Android 12 and later draw the launcher icon themselves. -->
+    <item
+        android:width="132dp"
+        android:height="132dp"
+        android:drawable="@drawable/splash_icon"
+        android:gravity="center" />
 </layer-list>
