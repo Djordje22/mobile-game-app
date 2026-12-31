@@ -1,0 +1,14 @@
+{
+  "versionCode": 2,
+  "versionName": "0.2.0",
+  "minVersionCode": 0,
+  "url": "https://github.com/Djordje22/mobile-game-app/releases/download/v0.2.0/gluggle-v0.2.0.apk",
+  "sha256": "c0394972235c4175c2c5833da9bc59ae61e23b530da7217f2573795692f1c41a",
+  "size": 31666156,
+  "notes": [
+    "The game now updates itself",
+    "New shop with tube styles and backgrounds",
+    "Daily Challenge streak with growing rewards",
+    "Skip a level after three restarts"
+  ]
+}
