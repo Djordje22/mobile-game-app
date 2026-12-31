@@ -32,7 +32,7 @@ continuous improvement.
 |---|---|
 | Framework | Flutter stable and Dart. Widgets, `CustomPainter` and explicit animations. Add Flame only if a feature needs a game loop. |
 | Ads | AdMob through `google_mobile_ads` with UMP consent. Everything behind an `AdService` interface so AppLovin MAX can replace it. Mediation adapters come later. |
-| IAP | `in_app_purchase` (Google Play Billing). |
+| IAP | Google Play Billing through `in_app_purchase_android`, behind a `BillingBackend` interface. Add `in_app_purchase_storekit` for iOS. |
 | Analytics and tuning | Firebase Analytics, Crashlytics, Remote Config (Phase 6). |
 | Name | **Gluggle**, store title "Gluggle: Water Sort Puzzle" (chosen by the owner on 2026-12-31 because "Glug" was taken). Dart code reads it from `lib/config/branding.dart`. |
 | applicationId | `com.djordjebojovic.gluggle`. Permanent after the first Play upload, so confirm with the owner before then. |
@@ -55,7 +55,7 @@ continuous improvement.
 - [x] `flutter doctor -v` shows a green Android toolchain
 - [x] `flutter create --org com.djordjebojovic --project-name gluggle --platforms android,ios .` and clean up the template
 - [x] Set portrait lock, `targetSdk 36`, strict lints
-- [ ] Load config with `--dart-define-from-file`. Debug always uses Google's test ad units. Release with missing IDs disables ads.
+- [x] Load config with `--dart-define-from-file`. Debug always uses Google's test ad units. Release with missing IDs disables ads.
 - [x] GitHub Actions on push and PR: format check, analyze, test, debug APK artifact
 - [x] Create an Android 36 emulator
 
@@ -86,7 +86,7 @@ continuous improvement.
 
 - [x] Screens: Home (Play with current level, Daily Challenge, Settings), Game, Level Complete
 - [x] Native splash color (final artwork in Phase 8)
-- [ ] Remove Ads button on Home, together with Phase 5, so that no button is dead. The Shop button arrived with Phase 3.
+- [x] Shop and No Ads buttons on Home. No Ads shows only while it is on sale.
 - [x] Tube layout in 1–3 rows by count and screen size
 - [x] Input: tap to lift, tap target to pour, tap again or empty space to deselect, shake and light haptic on an illegal target
 - [x] Pour animation: tube flies over, tilts, stream draws, levels drain and rise smoothly at about 60 fps. The next tap can be queued during it.
@@ -97,9 +97,10 @@ continuous improvement.
 - [x] Haptics and low-latency pooled sounds: pour with random pitch, tube complete, win, tap, invalid. CC0 or synthesized, recorded in CREDITS.md.
 - [x] Visual style: bright, glossy liquids, soft gradients, rounded tubes, 14+ clearly distinct colors, original art only
 - [x] Persistence as JSON in `shared_preferences`, versioned and with a backup copy: level, best results, coins, settings, last daily
-- [ ] Add ad counters and entitlements to the save as their phases land (boosters, skins and streak are in)
+- [x] Boosters, skins, streak, ad counters and entitlements in the save
 - [x] Settings: sound, haptics, colorblind, version
-- [ ] Settings still to come with their features: music, language, privacy options, restore purchases, privacy policy
+- [x] Settings: privacy choices, restore purchases
+- [ ] Settings still to come with their features: music, language, privacy policy
 - [x] Verify: a widget test plays levels 1 to 60 in a row, progress survives an app update on the emulator, no crashes
 - [ ] Verify on a real phone: smoothness, sound, vibration
 - [x] APK on a GitHub pre-release tagged `v0.1.0`. It is a release-mode build signed with the debug key, because debug mode stutters. CI builds the debug APK.
@@ -110,9 +111,9 @@ continuous improvement.
 All numbers are in `lib/config/economy.dart`.
 
 - [x] Coins: +10 per level, 25 on Hard, +20 for the first win of the day
-- [x] Boosters for coins: Undo (5 free per level), +1 Tube (once per level), Hint, Skip Level (after 3 restarts of the same level). Rewarded ads for them come in Phase 4.
+- [x] Boosters for coins: Undo (5 free per level), +1 Tube (once per level), Hint, Skip Level (after 3 restarts of the same level). Rewarded ads for them came with Phase 4.
 - [x] Daily Challenge streak rewards, escalating over days 1–7
-- [x] Shop with tube styles and backgrounds for coins. Premium themes come with Phase 5.
+- [x] Shop with tube styles and backgrounds for coins. The premium Aurora look came with Phase 5.
 - [x] Interactive tutorial on level 1, tips when a booster first appears
 - [x] Review prompt once after the win on level 15, never after a loss. Only in the `play` flavor, and only testable on a Play track.
 - [ ] Optional daily reminder notification, flag off by default, polite `POST_NOTIFICATIONS` request
@@ -125,37 +126,51 @@ All numbers are in `lib/config/economy.dart`.
 - [x] `tool/release.sh` checks, builds, publishes and then offers the version
 - [ ] Test the `play` flavor's update flow on a Play testing track (needs Phase 8)
 
-## Phase 4: Ads
+## Phase 4: Ads, tag `v0.3.0`
 
-All numbers are defaults in `MonetizationConfig`, later overridable by Remote Config.
+All numbers are in `lib/config/monetization_config.dart`, later overridable by
+Remote Config. **Waiting for the owner's AdMob IDs** ([MANUAL_STEPS.md](MANUAL_STEPS.md)).
 
-- [ ] `AdService` interface and `AdMobAdService`
-- [ ] UMP consent on every launch. Load ads only when `canRequestAds` is true. "Privacy options" in Settings when required.
-- [ ] Rewarded, always opt-in and kept after Remove Ads: stuck offer (+1 tube), +1 Tube, Hint, Undo refill, Skip Level, 2x coins on Level Complete, free coins in Shop (5 per day)
-  - Grant only in the earned-reward callback, preload after each show, hide buttons gracefully when nothing is loaded
-- [ ] Interstitial only after a win: from level 4, at least 60 s apart, not within 45 s of a rewarded ad, none in the first 3 minutes of the first session
-- [ ] Adaptive anchored banner on Game from level 2, with reserved space. Home banner behind a flag, off.
-- [ ] App open ad, implemented and off by default
-- [ ] Record `onPaidEvent` value per placement
-- [ ] Remove Ads offer after the 5th interstitial, at most once a day. It removes interstitials, banners and app open ads.
-- [ ] `docs/MEDIATION.md` for AppLovin, Unity Ads, Liftoff and Meta: packages, AdMob UI steps, consent forwarding, which lack banner bidding. Adapters stay out of `pubspec.yaml` until the accounts exist.
+- [x] `AdService` interface and `AdMobAdService`
+- [x] UMP consent on every launch. Load ads only when `canRequestAds` is true. "Privacy choices" in Settings when required.
+- [x] Rewarded, always opt-in and kept after No Ads: +1 Tube, Hint, Undo refill, Skip Level, 2x coins on Level Complete, free coins in Shop (5 per day)
+- [x] Interstitial only after a win: from level 4, at least 60 s apart, not within 45 s of a rewarded ad, none in the first 3 minutes of the first session
+- [x] Adaptive anchored banner on Game from level 2, with reserved space. Home banner behind a flag, off.
+- [x] App open ad, implemented and off by default
+- [x] Record `onPaidEvent` value per placement (logged now, sent to Firebase in Phase 6)
+- [x] No Ads offer after the 5th interstitial, at most once a day
+- [x] [MEDIATION.md](MEDIATION.md)
+- [x] Preview app with test ads and a simulated store (`tool/preview.sh`)
+- [ ] Real ads: `config/secrets.json` filled in, then checked on a phone that is an AdMob test device
 
 The game is not aimed at children. Target audience in Play Console is 13+.
 
-## Phase 5: In-app purchases
+## Phase 5: In-app purchases, tag `v0.3.0`
 
-- [ ] Product IDs in a constants file
+The owner asked for this on 2026-12-31: coins for real money and No Ads, at the
+usual prices. Prices were read from the US App Store pages of 12 water sort
+games. No Ads costs $2.99 to $7.99 there. The most rated classic game, Water
+Sort Puzzle, takes $2.99, and $4.99 with extras. Coin packs run from $0.99 to
+$19.99 and more.
 
-| ID | Type | Contents | Suggested price |
+| ID | Type | Contents | Price |
 |---|---|---|---|
-| `remove_ads` | non-consumable | No interstitials, banners, app open ads | $2.99–3.99 |
-| `no_ads_bundle` | non-consumable | Remove ads, 1,000 coins, exclusive theme ("best value") | $4.99 |
-| `coins_small` / `coins_medium` / `coins_large` | consumable | Coins | $0.99 / $2.99 / $4.99 |
+| `remove_ads` | non-consumable | No interstitials, banners, app open ads | $2.99 |
+| `no_ads_bundle` | non-consumable | No ads, 1,000 coins, Aurora tubes and background | $4.99 |
+| `coins_small` | consumable | 500 coins | $0.99 |
+| `coins_medium` | consumable | 1,800 coins (+20%) | $2.99 |
+| `coins_large` | consumable | 3,500 coins (+40%) | $4.99 |
+| `coins_huge` | consumable | 8,000 coins (+60%) | $9.99 |
+| `coins_mega` | consumable | 18,000 coins (+80%) | $19.99 |
 
-- [ ] Purchase stream: pending, success, error, canceled, `completePurchase`
-- [ ] Restore, entitlement cache, re-query owned purchases on startup, graceful UI without billing
-- [ ] Client-side verification with a clear hook for server-side verification
-- [ ] Document that products need an AAB with billing on a testing track first, and how to add license testers
+- [x] Product IDs in `lib/store/products.dart`
+- [x] Purchase stream: pending, success, error, canceled, confirmation
+- [x] Restore, entitlement cache, owned purchases checked on start and resume, shop hides what is not on sale
+- [x] Client-side check with a hook for server-side verification (`PurchaseVerifier`)
+- [x] Steps for products and license testers in [MANUAL_STEPS.md](MANUAL_STEPS.md)
+- [ ] **Owner:** create the products in Play Console
+- [ ] Test a real purchase, a refund and a reinstall on a Play testing track
+- [ ] Verify purchases on a server once revenue justifies running one
 
 ## Phase 6: Firebase
 
@@ -183,7 +198,7 @@ The game is not aimed at children. Target audience in Play Console is 13+.
 - [ ] Developer site in `Djordje22.github.io` (does not exist yet): `/app-ads.txt`, `/gluggle/privacy.html`, `/gluggle/`. **Owner:** AdMob publisher ID.
 - [ ] `docs/STORE_LISTING.md`: title, short (80) and full (4,000) descriptions, localized versions, feature graphic 1024x500, at least 6 real screenshots with captions
 - [ ] `docs/PLAY_CONSOLE.md`: content rating, 13+ audience, contains ads, advertising ID, Data safety answers, category, closed testing (12+ testers for 14 continuous days, recruit 15+), pre-launch report
-- [ ] `docs/MANUAL_STEPS.md`: ordered owner checklist with the exact values to send back
+- [x] [MANUAL_STEPS.md](MANUAL_STEPS.md): ordered owner checklist. Extend it with Firebase and the store listing.
 - [ ] GitHub release with the AAB and a signed APK. Check that a sideloaded copy updates to the Play version.
 
 ## Backlog, highest impact first

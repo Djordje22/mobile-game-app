@@ -2,6 +2,48 @@
 
 Newest entry first.
 
+## 2026-12-31: v0.3.0, ads and purchases (Phases 4 and 5)
+
+**Done**
+
+- Rewarded videos, interstitials, banner and consent through AdMob.
+- Seven products through Google Play Billing: No Ads, the No Ads bundle and
+  five coin packs.
+- The preview app shows both with test ads and a simulated store. Checked on the
+  emulator: consent, banner, video for coins, doubled win, interstitial, buying
+  coins and the bundle.
+- MANUAL_STEPS.md for the owner, MEDIATION.md for later.
+
+**Decisions**
+
+- Release builds without real AdMob IDs disable the ads SDK in the manifest.
+  Test IDs never ship, so players see no ads until the owner sends the IDs.
+- What is not on sale is hidden. The shop shows no money prices until the
+  products exist in Play Console.
+- Coins are saved before a purchase is confirmed to Google. If the game closes
+  in between, the next start finishes it, and the purchase token prevents paying
+  twice.
+- The banner uses the older, lower adaptive size on purpose. The new large one
+  covered 14% of the screen and pushed the tubes against the buttons.
+
+**Fixed before release**
+
+- The release build crashed on start, although debug and profile builds and all
+  tests were fine. R8 had removed a constructor that the ads SDK's database
+  needs. `proguard-rules.pro` keeps it, and `tool/release.sh` now starts the
+  finished APK on an emulator before publishing.
+
+**Open issues**
+
+- Real ads and real payments are untested. They need the owner's AdMob and Play
+  Console accounts.
+- Not tested on a real phone by the developer.
+- Leaving a level loses the moves made in it.
+
+**Next:** Phase 7 (languages) and Phase 8 (store listing, privacy policy),
+because nothing can be sold before the game is on a Play testing track. Phase 6
+needs the owner's Firebase login.
+
 ## 2026-12-31: v0.2.0, in-app updates and Phase 3
 
 **Done**
