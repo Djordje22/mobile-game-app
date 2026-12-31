@@ -31,9 +31,9 @@ continuous improvement.
 | Ads | AdMob through `google_mobile_ads` with UMP consent. Everything behind an `AdService` interface so AppLovin MAX can replace it. Mediation adapters come later. |
 | IAP | `in_app_purchase` (Google Play Billing). |
 | Analytics and tuning | Firebase Analytics, Crashlytics, Remote Config (Phase 6). |
-| Name | Working title "Glug! Water Sort Puzzle". **Open:** conflicts found, see PROGRESS.md. Keep the brand in one constants file plus the launcher label so a rename stays cheap. |
-| applicationId | `com.djordjebojovic.glug`, provisional. Permanent after the first Play upload, so confirm with the owner before then. |
-| Repo | Public, `mobile-game-app` until the name is final, then rename. |
+| Name | **Gluggle**, store title "Gluggle: Water Sort Puzzle" (chosen by the owner on 2026-12-31 because "Glug" was taken). Dart code reads it from `lib/config/branding.dart`. |
+| applicationId | `com.djordjebojovic.gluggle`. Permanent after the first Play upload, so confirm with the owner before then. |
+| Repo | Public, `mobile-game-app`. The owner asked for builds there, so ask before renaming it. |
 | Orientation | Portrait only. Phones first, tablets must look fine. |
 | SDK levels | `targetSdk 36`. `minSdk` is what the plugins need (Flutter 3.50 defaults to 24). Must support 16 KB memory pages. |
 
@@ -44,52 +44,55 @@ continuous improvement.
 - [x] Git repo with the project identity, LICENSE, README, CREDITS, .gitignore
 - [x] `config/secrets.example.json`
 - [x] Search the stores for name conflicts
-- [ ] **Owner:** install Flutter, JDK and Android SDK ([SETUP_MACOS.md](SETUP_MACOS.md))
-- [ ] **Owner:** choose the final name (does not block development)
+- [x] Install Flutter, JDK and Android SDK ([SETUP_MACOS.md](SETUP_MACOS.md))
+- [x] Final name: Gluggle
 - [ ] `flutter doctor -v` shows a green Android toolchain
-- [ ] `flutter create --org com.djordjebojovic --project-name glug --platforms android,ios .` and clean up the template
-- [ ] Set portrait lock, `targetSdk 36`, strict lints
+- [x] `flutter create --org com.djordjebojovic --project-name gluggle --platforms android,ios .` and clean up the template
+- [x] Set portrait lock, `targetSdk 36`, strict lints
 - [ ] Load config with `--dart-define-from-file`. Debug always uses Google's test ad units. Release with missing IDs disables ads.
-- [ ] GitHub Actions on push and PR: format check, analyze, test, debug APK artifact
-- [ ] Create an Android 36 emulator
+- [x] GitHub Actions on push and PR: format check, analyze, test, debug APK artifact
+- [x] Create an Android 36 emulator
 
 ## Phase 1: Game logic (`lib/game/`, pure Dart, no Flutter imports)
 
-- [ ] `Tube`: capacity (default 4), ordered units bottom to top
-- [ ] `Board`: immutable, `copyWith`, equality, canonical hash independent of tube order
-- [ ] `Move(from, to)` and pour rules
+- [x] `Tube`: capacity (default 4), ordered units bottom to top
+- [x] `Board`: immutable, `copyWith`, equality, canonical hash independent of tube order
+- [x] `Move(from, to)` and pour rules
   - Legal if source is not empty, source is not target, target is not full, and target is empty or its top color matches
   - Moves the whole contiguous top segment, as many units as fit
-- [ ] Pointless moves (complete single-color tube into an empty tube) are excluded from hints and solver but allowed for the player
-- [ ] Win: every tube is empty, or full with one color
-- [ ] Deadlock detection: cheap no-legal-moves check first, then the solver only when that passes and the board is small enough
-- [ ] Unbounded undo stack (the UI limits free undos)
-- [ ] Solver: iterative DFS or A*, visited set on canonical hashes, move ordering, node and time budget. Returns a path, `unsolvable` or `unknown`.
-- [ ] Generator: deterministic from a seed. Parameters are colors, capacity, empty tubes and hidden layers. Rejects trivial and unsolvable boards.
-- [ ] Difficulty score: solution length, branching factor, dead-end ratio, nodes expanded
-- [ ] Difficulty curve in one config file
+- [x] Pointless moves (complete single-color tube into an empty tube) are excluded from hints and solver but allowed for the player
+- [x] Win: every tube is empty, or full with one color
+- [x] Deadlock detection: cheap no-legal-moves check first, then the solver only when that passes and the board is small enough
+- [x] Unbounded undo stack (the UI limits free undos)
+- [x] Solver: iterative DFS or A*, visited set on canonical hashes, move ordering, node and time budget. Returns a path, `unsolvable` or `unknown`.
+- [x] Generator: deterministic from a seed. Parameters are colors, capacity, empty tubes and hidden layers. Rejects trivial and unsolvable boards.
+- [x] Difficulty score: solution length, branching factor, dead-end ratio, nodes expanded
+- [x] Difficulty curve in one config file
   - Levels 1–3 are tutorials with 2–3 colors, then a smooth ramp to 12–14 colors
   - Every 5th level is harder ("Hard" badge, bonus coins); about every 8th is a breather
   - Hidden "?" layers from mid levels on
-- [ ] `tool/generate_levels.dart`: at least 1,500 verified levels in `assets/levels/levels.json`, compact encoding
-- [ ] Runtime generation in an isolate beyond the pack, using the same code
-- [ ] Daily Challenge board seeded by UTC date
-- [ ] Tests: rules, edge cases, win, deadlock, undo, solver on known boards, generator determinism, every shipped level solvable, difficulty rising on average
+- [x] `tool/generate_levels.dart`: at least 1,500 verified levels in `assets/levels/levels.json`, compact encoding
+- [x] Runtime generation in an isolate beyond the pack, using the same code
+- [x] Daily Challenge board seeded by UTC date
+- [x] Tests: rules, edge cases, win, deadlock, undo, solver on known boards, generator determinism, every shipped level solvable, difficulty rising on average
 
 ## Phase 2: Playable UI, tag `v0.1.0`
 
-- [ ] Screens: Splash, Home (Play with current level, Daily Challenge, Shop, Settings, Remove Ads), Game, Level Complete
-- [ ] Tube layout in 1–3 rows by count and screen size
-- [ ] Input: tap to lift, tap target to pour, tap again or empty space to deselect, shake and light haptic on an illegal target
-- [ ] Pour animation: tube flies over, tilts, stream draws, levels drain and rise smoothly at about 60 fps. The next tap can be queued during it.
-- [ ] Completed tube: cap or glow, splash particles, sound
-- [ ] Win: confetti, stars or coins, Next button
-- [ ] HUD: level, coins, Undo with count, Restart, +1 Tube, Hint, Settings. Boosters are free behind flags in this version.
-- [ ] Colorblind mode with a distinct symbol per color
-- [ ] Haptics and low-latency pooled sounds: pour with random pitch, tube complete, win, tap, invalid. CC0 or synthesized, recorded in CREDITS.md.
-- [ ] Visual style: bright, glossy liquids, soft gradients, rounded tubes, 14+ clearly distinct colors, original art only
-- [ ] Persistence as JSON in `shared_preferences`, versioned so updates never lose progress: level, best results, coins, boosters, themes, settings, streak, ad counters, entitlements
-- [ ] Settings: sound, music, haptics, colorblind, language, privacy options, restore purchases, privacy policy, version
+- [x] Screens: Home (Play with current level, Daily Challenge, Settings), Game, Level Complete
+- [ ] Native splash (Phase 8). Shop and Remove Ads buttons appear on Home together with Phases 3 to 5, so no button is dead.
+- [x] Tube layout in 1–3 rows by count and screen size
+- [x] Input: tap to lift, tap target to pour, tap again or empty space to deselect, shake and light haptic on an illegal target
+- [x] Pour animation: tube flies over, tilts, stream draws, levels drain and rise smoothly at about 60 fps. The next tap can be queued during it.
+- [x] Completed tube: cap or glow, splash particles, sound
+- [x] Win: confetti, stars or coins, Next button
+- [x] HUD: level, coins, Undo with count, Restart, +1 Tube, Hint, Settings. Boosters are free behind flags in this version.
+- [x] Colorblind mode with a distinct symbol per color
+- [x] Haptics and low-latency pooled sounds: pour with random pitch, tube complete, win, tap, invalid. CC0 or synthesized, recorded in CREDITS.md.
+- [x] Visual style: bright, glossy liquids, soft gradients, rounded tubes, 14+ clearly distinct colors, original art only
+- [x] Persistence as JSON in `shared_preferences`, versioned and with a backup copy: level, best results, coins, settings, last daily
+- [ ] Add boosters, themes, streak, ad counters and entitlements to the save as their phases land
+- [x] Settings: sound, haptics, colorblind, version
+- [ ] Settings still to come with their features: music, language, privacy options, restore purchases, privacy policy
 - [ ] Verify: levels 1 to 50+ play smoothly, progress persists, no crashes
 - [ ] Debug APK on a GitHub pre-release tagged `v0.1.0`
 - [ ] Tell the owner in Serbian how to install it
@@ -156,7 +159,7 @@ The game is not aimed at children. Target audience in Play Console is 13+.
 - [ ] Upload keystore, gitignored `android/key.properties`, Play App Signing. Remind the owner to back up the keystore.
 - [ ] R8 config, obfuscated release AAB with split debug info, Crashlytics symbols
 - [ ] Verify target SDK 36 and 16 KB page compatibility
-- [ ] Developer site in `Djordje22.github.io` (does not exist yet): `/app-ads.txt`, `/glug/privacy.html`, `/glug/`. **Owner:** AdMob publisher ID.
+- [ ] Developer site in `Djordje22.github.io` (does not exist yet): `/app-ads.txt`, `/gluggle/privacy.html`, `/gluggle/`. **Owner:** AdMob publisher ID.
 - [ ] `docs/STORE_LISTING.md`: title, short (80) and full (4,000) descriptions, localized versions, feature graphic 1024x500, at least 6 real screenshots with captions
 - [ ] `docs/PLAY_CONSOLE.md`: content rating, 13+ audience, contains ads, advertising ID, Data safety answers, category, closed testing (12+ testers for 14 continuous days, recruit 15+), pre-launch report
 - [ ] `docs/MANUAL_STEPS.md`: ordered owner checklist with the exact values to send back

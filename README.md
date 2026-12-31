@@ -1,20 +1,33 @@
-# Glug! Water Sort Puzzle (working title)
+# Gluggle: Water Sort Puzzle
 
 A color sort puzzle game for Android, built with Flutter. Pour colored liquid
 between tubes until every tube holds a single color.
 
-The name is not final. The repository is called `mobile-game-app` until it is.
-
 ## Status
 
-Early development. There is no playable build yet. See
+Early development. Playable builds are on the
+[releases page](https://github.com/Djordje22/mobile-game-app/releases). See
 [docs/PLAN.md](docs/PLAN.md) for the roadmap and
 [docs/PROGRESS.md](docs/PROGRESS.md) for the log.
 
 ## Building
 
 Set up the toolchain on macOS with [docs/SETUP_MACOS.md](docs/SETUP_MACOS.md).
-Build and run instructions will be added with the Flutter project.
+
+```sh
+flutter pub get
+flutter run                  # debug build on a connected device or emulator
+flutter test                 # unit, widget and level pack tests
+flutter build apk --release
+```
+
+| Path | Contents |
+|---|---|
+| `lib/game/` | Rules, solver, generator, difficulty curve. Pure Dart. |
+| `lib/ui/board/` | Board rendering, pour animation, input |
+| `lib/ui/screens/` | Home, game, settings |
+| `tool/generate_levels.dart` | Regenerates `assets/levels/levels.json` |
+| `tool/synth_sounds.py` | Regenerates `assets/audio/` |
 
 ## Configuration
 
