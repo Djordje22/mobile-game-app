@@ -38,9 +38,13 @@ if [ -f "$MANIFEST" ]; then
 fi
 
 echo "Checking..."
+flutter analyze >/dev/null &
+analyze=$!
+flutter test >/dev/null &
+tests=$!
 dart format --output=none --set-exit-if-changed . >/dev/null || fail "run dart format"
-flutter analyze >/dev/null || fail "flutter analyze found problems"
-flutter test >/dev/null || fail "tests failed"
+wait "$analyze" || fail "flutter analyze found problems"
+wait "$tests" || fail "tests failed"
 
 echo "Building $tag..."
 flutter build apk --release --flavor sideload \
