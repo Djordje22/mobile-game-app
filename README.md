@@ -3,6 +3,11 @@
 A color sort puzzle game for Android, built with Flutter. Pour colored liquid
 between tubes until every tube holds a single color.
 
+<p>
+  <img src="docs/screenshots/home.png" width="240" alt="Home screen">
+  <img src="docs/screenshots/level.png" width="240" alt="A hard level with 16 tubes">
+</p>
+
 ## Status
 
 Early development. Playable builds are on the

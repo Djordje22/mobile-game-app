@@ -2,6 +2,41 @@
 
 Newest entry first.
 
+## 2026-12-31: v0.1.0, first playable version
+
+**Done**
+
+- Toolchain installed: Flutter 3.50.1, JDK 21, Android SDK 36, and the
+  `gluggle_api36` emulator.
+- The owner chose the name **Gluggle**. The repo stays `mobile-game-app`.
+- Phase 1: rules, solver, generator, 1,500 verified levels, difficulty curve.
+- Phase 2: home, game, win and settings screens, pour animation, boosters,
+  sounds, saves, colorblind symbols, hidden layers, Daily Challenge board.
+- CI, launcher icon, `v0.1.0` pre-release.
+
+**Decisions**
+
+- The board is one `CustomPainter`. Taps change the logical board at once and
+  `BoardScene` animates behind it, so quick taps queue up safely.
+- The tilt of a pouring tube comes from the liquid level (`TubePhysics`), so
+  the liquid always just reaches the lip.
+- Own random generator (`SeededRng`), because Dart does not promise a stable
+  sequence for `Random(seed)`. Changing it or the seed salt changes all levels.
+- The generator keeps one of six candidates per level. The curve picks how hard.
+- Boosters are free until Phases 3 and 4 (`FeatureFlags.freeBoosters`).
+- `flutter_launcher_icons` and `flutter_native_splash` only resolved to very
+  old versions, so icons come from `tool/generate_icons.sh` instead.
+
+**Open issues**
+
+- Not tested on a real phone yet: smoothness, sound and vibration.
+- The APK is signed with this machine's debug key. The first build with the
+  real upload key will need an uninstall, which erases progress.
+- Leaving a level loses the moves made in it.
+- Installed Flutter is 3.50.1. 3.50.4 is out.
+
+**Next:** Phase 3, economy and retention.
+
 ## 2026-12-31: Phase 0 started
 
 **Done**
@@ -14,7 +49,7 @@ Newest entry first.
   NDK 28.2.13676358.
 - Searched both stores for the name "Glug".
 
-**Name conflict (open, owner decides)**
+**Name conflict (resolved: Gluggle)**
 
 - "Glug: Color Puzzle" (`com.wetmittens.glug`) is on Google Play, dated
   2026-12-18. It is the same genre: pour colored liquid between vials. It

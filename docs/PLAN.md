@@ -46,7 +46,7 @@ continuous improvement.
 - [x] Search the stores for name conflicts
 - [x] Install Flutter, JDK and Android SDK ([SETUP_MACOS.md](SETUP_MACOS.md))
 - [x] Final name: Gluggle
-- [ ] `flutter doctor -v` shows a green Android toolchain
+- [x] `flutter doctor -v` shows a green Android toolchain
 - [x] `flutter create --org com.djordjebojovic --project-name gluggle --platforms android,ios .` and clean up the template
 - [x] Set portrait lock, `targetSdk 36`, strict lints
 - [ ] Load config with `--dart-define-from-file`. Debug always uses Google's test ad units. Release with missing IDs disables ads.
@@ -79,7 +79,8 @@ continuous improvement.
 ## Phase 2: Playable UI, tag `v0.1.0`
 
 - [x] Screens: Home (Play with current level, Daily Challenge, Settings), Game, Level Complete
-- [ ] Native splash (Phase 8). Shop and Remove Ads buttons appear on Home together with Phases 3 to 5, so no button is dead.
+- [x] Native splash color (final artwork in Phase 8)
+- [ ] Shop and Remove Ads buttons appear on Home together with Phases 3 to 5, so no button is dead.
 - [x] Tube layout in 1–3 rows by count and screen size
 - [x] Input: tap to lift, tap target to pour, tap again or empty space to deselect, shake and light haptic on an illegal target
 - [x] Pour animation: tube flies over, tilts, stream draws, levels drain and rise smoothly at about 60 fps. The next tap can be queued during it.
@@ -93,9 +94,10 @@ continuous improvement.
 - [ ] Add boosters, themes, streak, ad counters and entitlements to the save as their phases land
 - [x] Settings: sound, haptics, colorblind, version
 - [ ] Settings still to come with their features: music, language, privacy options, restore purchases, privacy policy
-- [ ] Verify: levels 1 to 50+ play smoothly, progress persists, no crashes
-- [ ] Debug APK on a GitHub pre-release tagged `v0.1.0`
-- [ ] Tell the owner in Serbian how to install it
+- [x] Verify: a widget test plays levels 1 to 60 in a row, progress survives an app update on the emulator, no crashes
+- [ ] Verify on a real phone: smoothness, sound, vibration
+- [x] APK on a GitHub pre-release tagged `v0.1.0`. It is a release-mode build signed with the debug key, because debug mode stutters. CI builds the debug APK.
+- [x] Tell the owner in Serbian how to install it
 
 ## Phase 3: Economy and retention
 
@@ -155,7 +157,8 @@ The game is not aimed at children. Target audience in Play Console is 13+.
 ## Phase 8: Release, tag `v1.0.0`
 
 - [ ] Final name confirmed. Store title at most 30 characters.
-- [ ] Original vector icon readable at 48 px, adaptive icon, splash. Source SVG in `design/`.
+- [x] Original vector icon, adaptive icon. Source SVG in `design/`, sizes from `tool/generate_icons.sh`.
+- [ ] Splash artwork, themed (monochrome) icon
 - [ ] Upload keystore, gitignored `android/key.properties`, Play App Signing. Remind the owner to back up the keystore.
 - [ ] R8 config, obfuscated release AAB with split debug info, Crashlytics symbols
 - [ ] Verify target SDK 36 and 16 KB page compatibility
