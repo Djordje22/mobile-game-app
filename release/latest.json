@@ -1,13 +1,13 @@
 {
-  "versionCode": 3,
-  "versionName": "0.3.0",
+  "versionCode": 4,
+  "versionName": "0.4.0",
   "minVersionCode": 0,
-  "url": "https://github.com/Djordje22/mobile-game-app/releases/download/v0.3.0/gluggle-v0.3.0.apk",
-  "sha256": "81bc9e453cbcd1289bf0b35456bda70dc3d807568debba68801e0ed27ee2c821",
-  "size": 35090858,
+  "url": "https://github.com/Djordje22/mobile-game-app/releases/download/v0.4.0/gluggle-v0.4.0.apk",
+  "sha256": "115af17341eb92ac1aaf119ec84b7daa65354d452a1ceec3a1ab5d821236dd00",
+  "size": 35812394,
   "notes": [
-    "The coin shop and No Ads are ready for the Google Play launch",
-    "New Aurora look, coming with the No Ads bundle",
-    "Buttons work better with screen readers"
+    "The game now speaks nine languages. Pick yours in Settings.",
+    "Better on small phones and with large text",
+    "Themed icon on Android 13 and later"
   ]
 }
