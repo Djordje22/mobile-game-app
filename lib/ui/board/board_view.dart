@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/skins.dart';
 import 'board_layout.dart';
 import 'board_painter.dart';
 import 'board_scene.dart';
@@ -12,6 +13,7 @@ import 'game_controller.dart';
 class BoardView extends StatefulWidget {
   const BoardView({
     required this.controller,
+    required this.style,
     this.showSymbols = false,
     this.interactive = true,
     this.onPourStart,
@@ -22,6 +24,7 @@ class BoardView extends StatefulWidget {
   });
 
   final GameController controller;
+  final TubeStyle style;
   final bool showSymbols;
   final bool interactive;
   final void Function(int units)? onPourStart;
@@ -76,6 +79,8 @@ class _BoardViewState extends State<BoardView>
       ..onTubeComplete = (() => widget.onTubeComplete?.call());
     _events = widget.controller.events.listen(_onEvent);
     _wasSettled = true;
+    // The tutorial pointer moves from the very first frame.
+    if (_scene.isAnimating) _wake();
   }
 
   void _onEvent(BoardEvent event) {
@@ -96,7 +101,6 @@ class _BoardViewState extends State<BoardView>
   }
 
   void _wake() {
-    _frame.tick();
     if (_ticker.isActive) return;
     _lastTick = Duration.zero;
     unawaited(_ticker.start());
@@ -148,6 +152,7 @@ class _BoardViewState extends State<BoardView>
               scene: _scene,
               layout: layout,
               showSymbols: widget.showSymbols,
+              style: widget.style,
               repaint: _frame,
             ),
           ),

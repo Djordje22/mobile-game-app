@@ -184,12 +184,30 @@ void main() {
         ]),
       );
       addTearDown(controller.dispose);
-      expect(await controller.requestHint(), isTrue);
+      expect(await controller.requestHint(), HintResult.shown);
+      expect(controller.pointedTube, controller.hint!.to);
       final hint = controller.hint!;
       expect(controller.selected, hint.from);
       controller.tapTube(hint.to);
       expect(controller.isWon, isTrue);
       expect(controller.hint, isNull);
+    });
+
+    test('the tutorial pointer leads all the way to a win', () {
+      final controller = GameController(
+        _level([
+          [8, 8, 1, 1],
+          [1, 1, 8, 8],
+          [],
+        ]),
+        isGuided: true,
+      );
+      addTearDown(controller.dispose);
+      for (var i = 0; i < 20 && !controller.isWon; i++) {
+        controller.tapTube(controller.pointedTube!);
+      }
+      expect(controller.isWon, isTrue);
+      expect(controller.pointedTube, isNull);
     });
 
     test('reports a lost position, and undo clears it', () async {

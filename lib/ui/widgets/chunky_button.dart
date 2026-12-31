@@ -101,21 +101,27 @@ class RoundIconButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.isHighlighted = false,
     super.key,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
+  final bool isHighlighted;
 
   @override
   Widget build(BuildContext context) => ChunkyButton(
-    color: AppColors.panel,
-    edgeColor: const Color(0xFFB5C6F0),
+    color: isHighlighted ? AppColors.accent : AppColors.panel,
+    edgeColor: isHighlighted ? AppColors.accentDark : const Color(0xFFB5C6F0),
     padding: const EdgeInsets.all(10),
     radius: 16,
     semanticLabel: label,
     onPressed: onPressed,
-    child: Icon(icon, color: AppColors.ink, size: 24),
+    child: Icon(
+      icon,
+      color: isHighlighted ? Colors.white : AppColors.ink,
+      size: 24,
+    ),
   );
 }

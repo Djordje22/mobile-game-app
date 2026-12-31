@@ -3,7 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
-import '../../config/feature_flags.dart';
+import '../../config/economy.dart';
 import '../../game/board.dart';
 import '../../game/game_session.dart';
 import '../../game/level.dart';
@@ -47,10 +47,24 @@ class SelectEvent extends BoardEvent {
   const SelectEvent();
 }
 
+enum HintResult {
+  shown,
+  noSolution,
+
+  /// Nothing happened, for example because the board changed meanwhile.
+  ignored,
+}
+
 /// Input and rules for one level. Taps change the logical board at once; the
 /// view catches up with animations, so a player never waits for them.
 class GameController extends ChangeNotifier {
-  GameController(Level level) : _session = GameSession(level);
+  GameController(Level level, {this.isGuided = false})
+    : _session = GameSession(level) {
+    _updateGuide();
+  }
+
+  /// Points at the next solver move all the time, for the tutorial.
+  final bool isGuided;
 
   GameSession _session;
   final StreamController<BoardEvent> _events = StreamController.broadcast(
@@ -59,7 +73,8 @@ class GameController extends ChangeNotifier {
 
   int? _selected;
   Move? _hint;
-  int _undosLeft = GameRules.undosPerLevel;
+  Move? _guide;
+  int _undosLeft = Economy.undosPerLevel;
   bool _isStuck = false;
   bool _isThinking = false;
   bool _isDisposed = false;
@@ -80,13 +95,21 @@ class GameController extends ChangeNotifier {
   /// The position is proven lost.
   bool get isStuck => _isStuck;
   bool get isThinking => _isThinking;
-  bool get canUndo =>
-      !isWon &&
-      _session.canUndo &&
-      (_undosLeft > 0 || FeatureFlags.freeBoosters);
+
+  /// There is a move to take back. It may still need a refill first.
+  bool get canUndo => !isWon && _session.canUndo;
   bool get canAddTube =>
-      !isWon && _session.extraTubes < GameRules.extraTubesPerLevel;
+      !isWon && _session.extraTubes < Economy.extraTubesPerLevel;
   bool get canHint => !isWon && !_isThinking;
+
+  /// Tube the pointer should show right now, or null.
+  int? get pointedTube {
+    if (_hint case final hint?) return hint.to;
+    final guide = _guide;
+    if (guide == null) return null;
+    if (_selected == null) return guide.from;
+    return _selected == guide.from ? guide.to : null;
+  }
 
   int hiddenIn(int tube) => _session.hiddenIn(tube);
 
@@ -113,16 +136,20 @@ class GameController extends ChangeNotifier {
   }
 
   void undo() {
-    if (!canUndo) return;
-    if (_undosLeft == 0) _undosLeft = GameRules.undosPerLevel;
+    if (!canUndo || _undosLeft == 0) return;
     _undosLeft--;
     _session.undo();
     _reset();
   }
 
+  void refillUndos() {
+    _undosLeft = Economy.undosPerLevel;
+    notifyListeners();
+  }
+
   void restart() {
     _session = GameSession(level);
-    _undosLeft = GameRules.undosPerLevel;
+    _undosLeft = Economy.undosPerLevel;
     _reset();
   }
 
@@ -132,29 +159,29 @@ class GameController extends ChangeNotifier {
     _reset();
   }
 
-  /// Shows the next solver move. Returns false when there is none to show.
-  Future<bool> requestHint() async {
-    if (!canHint) return true;
+  /// Shows the next solver move.
+  Future<HintResult> requestHint() async {
+    if (!canHint) return HintResult.ignored;
     _isThinking = true;
     notifyListeners();
     final revision = _revision;
     final board = this.board;
     final result = await Isolate.run(() => _solveForHint(board));
-    if (_isDisposed) return true;
+    if (_isDisposed) return HintResult.ignored;
     _isThinking = false;
     if (revision != _revision) {
       notifyListeners();
-      return true;
+      return HintResult.ignored;
     }
     if (result.moves.isEmpty) {
       notifyListeners();
-      return false;
+      return HintResult.noSolution;
     }
     _hint = result.moves.first;
     _selected = _hint!.from;
     _events.add(const SelectEvent());
     notifyListeners();
-    return true;
+    return HintResult.shown;
   }
 
   void _select(int? index) {
@@ -178,6 +205,7 @@ class GameController extends ChangeNotifier {
         hiddenInSource: hiddenIn(move.from),
       ),
     );
+    _updateGuide();
     notifyListeners();
     unawaited(_checkDeadlock());
   }
@@ -187,8 +215,16 @@ class GameController extends ChangeNotifier {
     _hint = null;
     _isStuck = false;
     _revision++;
+    _updateGuide();
     _events.add(const ResetEvent());
     notifyListeners();
+  }
+
+  /// Tutorial boards are tiny, so this is fast enough for the UI isolate.
+  void _updateGuide() {
+    if (!isGuided) return;
+    final moves = const Solver(maxNodes: 2000).solve(board).moves;
+    _guide = moves.isEmpty ? null : moves.first;
   }
 
   Future<void> _checkDeadlock() async {

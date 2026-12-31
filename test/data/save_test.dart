@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gluggle/config/economy.dart';
 import 'package:gluggle/data/save_data.dart';
 import 'package:gluggle/data/save_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,14 +19,39 @@ void main() {
     coins: 310,
     results: {1: LevelResult(moves: 4, stars: 3)},
     sound: false,
+    boosters: {Booster.hint: 2},
     colorblind: true,
     lastDaily: '2027-01-02',
+    dailyStreak: 4,
+    lastWin: '2027-01-02',
+    owned: {'tube_gold', 'bg_night'},
+    tubeStyle: 'tube_gold',
+    backdrop: 'bg_night',
+    seenTips: {'hint'},
+    reviewAsked: true,
   );
 
   test('starts fresh without a save', () async {
     final data = await PreferencesSaveStore().load();
     expect(data.level, 1);
-    expect(data.coins, 0);
+    expect(data.coins, Economy.startCoins);
+    expect(data.boosters, Economy.startBoosters);
+  });
+
+  test('a save from v0.1.0 loads, and gets the starting boosters', () {
+    final data = SaveData.fromJson(
+      jsonDecode(
+        '{"version":1,"level":12,"coins":140,"results":{"1":[3,3]},'
+        '"sound":true,"haptics":false,"colorblind":true,'
+        '"lastDaily":"2026-12-31"}',
+      ) as Map<String, Object?>,
+    );
+    expect(data.level, 12);
+    expect(data.coins, 140);
+    expect(data.haptics, isFalse);
+    expect(data.lastDaily, '2026-12-31');
+    expect(data.boosters, Economy.startBoosters);
+    expect(data.tubeStyle, '');
   });
 
   test('a save survives a restart', () async {

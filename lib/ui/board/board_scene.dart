@@ -122,7 +122,7 @@ class BoardScene {
   bool get isAnimating =>
       !isSettled ||
       droplets.isNotEmpty ||
-      controller.hint != null ||
+      controller.pointedTube != null ||
       tubes.indexed.any((entry) {
         final (index, tube) = entry;
         return tube.lift != _liftTarget(index) ||

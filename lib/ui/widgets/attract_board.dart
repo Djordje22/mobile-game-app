@@ -6,14 +6,13 @@ import '../../game/board.dart';
 import '../../game/level.dart';
 import '../../game/move.dart';
 import '../../game/solver.dart';
+import '../../state/app_state.dart';
 import '../board/board_view.dart';
 import '../board/game_controller.dart';
 
 /// A small board on the home screen that keeps solving itself.
 class AttractBoard extends StatefulWidget {
-  const AttractBoard({this.showSymbols = false, super.key});
-
-  final bool showSymbols;
+  const AttractBoard({super.key});
 
   @override
   State<AttractBoard> createState() => _AttractBoardState();
@@ -78,11 +77,15 @@ class _AttractBoardState extends State<AttractBoard> {
   }
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: BoardView(
-      controller: _controller,
-      showSymbols: widget.showSymbols,
-      interactive: false,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return ExcludeSemantics(
+      child: BoardView(
+        controller: _controller,
+        style: app.tubeStyle,
+        showSymbols: app.save.colorblind,
+        interactive: false,
+      ),
+    );
+  }
 }

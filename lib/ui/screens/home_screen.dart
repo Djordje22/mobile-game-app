@@ -9,13 +9,38 @@ import '../theme/palette.dart';
 import '../widgets/attract_board.dart';
 import '../widgets/chunky_button.dart';
 import '../widgets/common.dart';
+import '../widgets/daily_panel.dart';
+import '../widgets/update_panel.dart';
 import 'game_screen.dart';
 import 'settings_screen.dart';
+import 'shop_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  void _open(BuildContext context, Widget screen) {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final AppLifecycleListener _lifecycle;
+  bool _isDailyOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(AppScope.read(context).updates.onResume()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _open(Widget screen) {
     unawaited(
       Navigator.of(context).push(
         PageRouteBuilder<void>(
@@ -32,73 +57,123 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     return Scaffold(
-      body: SkyBackground(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        CoinChip(coins: app.save.coins),
-                        RoundIconButton(
-                          icon: Icons.settings_rounded,
-                          label: Strings.settings,
-                          onPressed: () =>
-                              _open(context, const SettingsScreen()),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const FittedBox(child: _Logo()),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: AttractBoard(showSymbols: app.save.colorblind),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ChunkyButton(
-                        radius: 30,
-                        onPressed: () =>
-                            _open(context, GameScreen.level(app.save.level)),
-                        child: Column(
-                          children: [
-                            const Text(
-                              Strings.play,
-                              style: TextStyle(fontSize: 34, height: 1.1),
-                            ),
-                            Text(
-                              Strings.level(app.save.level),
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _DailyButton(
-                      isDone: app.isDailyDone,
-                      onPressed: () => _open(context, const GameScreen.daily()),
-                    ),
-                  ],
+      body: GameBackground(
+        child: ListenableBuilder(
+          listenable: app.updates,
+          builder: (context, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              _buildMenu(app),
+              if (_isDailyOpen)
+                DailyPanel(
+                  onClose: () => setState(() => _isDailyOpen = false),
+                  onPlay: () {
+                    setState(() => _isDailyOpen = false);
+                    _open(const GameScreen.daily());
+                  },
                 ),
-              ),
-            ),
+              if (app.updates.shouldPrompt) UpdatePanel(updates: app.updates),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _buildMenu(AppState app) => SafeArea(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  CoinChip(coins: app.save.coins),
+                  const Spacer(),
+                  if (app.updates.hasUpdate) ...[
+                    RoundIconButton(
+                      icon: Icons.download_rounded,
+                      label: Strings.updateNow,
+                      isHighlighted: true,
+                      onPressed: app.updates.showPrompt,
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  RoundIconButton(
+                    icon: Icons.settings_rounded,
+                    label: Strings.settings,
+                    onPressed: () => _open(const SettingsScreen()),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const FittedBox(child: _Logo()),
+              const Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: AttractBoard(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ChunkyButton(
+                  radius: 30,
+                  onPressed: () => _open(GameScreen.level(app.save.level)),
+                  child: Column(
+                    children: [
+                      const Text(
+                        Strings.play,
+                        style: TextStyle(fontSize: 34, height: 1.1),
+                      ),
+                      Text(
+                        Strings.level(app.save.level),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _DailyButton(
+                        isDone: app.isDailyDone,
+                        streak: app.dailyStreak,
+                        onPressed: () => setState(() => _isDailyOpen = true),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ChunkyButton(
+                      color: AppColors.gold,
+                      edgeColor: AppColors.goldDark,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      onPressed: () => _open(const ShopScreen()),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.storefront_rounded, size: 30),
+                          Text(Strings.shop, style: TextStyle(fontSize: 15)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The name with every letter in its own liquid color.
@@ -153,9 +228,14 @@ class _Logo extends StatelessWidget {
 }
 
 class _DailyButton extends StatelessWidget {
-  const _DailyButton({required this.isDone, required this.onPressed});
+  const _DailyButton({
+    required this.isDone,
+    required this.streak,
+    required this.onPressed,
+  });
 
   final bool isDone;
+  final int streak;
   final VoidCallback onPressed;
 
   @override
@@ -163,7 +243,7 @@ class _DailyButton extends StatelessWidget {
     color: AppColors.panel,
     edgeColor: const Color(0xFFAFC1EF),
     padding: const EdgeInsets.fromLTRB(16, 12, 18, 12),
-    onPressed: isDone ? null : onPressed,
+    onPressed: onPressed,
     child: Row(
       children: [
         Icon(
@@ -181,7 +261,7 @@ class _DailyButton extends StatelessWidget {
                 style: TextStyle(color: AppColors.ink, fontSize: 19),
               ),
               Text(
-                isDone ? Strings.dailyDone : Strings.dailyReady,
+                streak > 0 ? Strings.streak(streak) : Strings.dailyReady,
                 textAlign: TextAlign.start,
                 style: const TextStyle(
                   color: AppColors.inkSoft,
