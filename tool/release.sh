@@ -5,7 +5,8 @@
 # Usage: tool/release.sh "First note" "Second note" ...
 #
 # The notes are shown to players. Raise `version:` in pubspec.yaml first, both
-# the name and the build number after the plus sign.
+# the name and the build number after the plus sign. An Android emulator must be
+# running, because the finished APK is started there before it is published.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,6 +30,8 @@ git merge-base --is-ancestor origin/main HEAD || fail "main is behind origin"
 
 version=$(sed -nE 's/^version: ([^+]+)\+([0-9]+)$/\1/p' pubspec.yaml)
 code=$(sed -nE 's/^version: ([^+]+)\+([0-9]+)$/\2/p' pubspec.yaml)
+emulator=$(adb devices | awk '/^emulator-.*device$/ { print $1; exit }')
+[ -n "$emulator" ] || fail "start the emulator first: emulator -avd gluggle_api36"
 [ -n "$version" ] && [ -n "$code" ] || fail "bad version in pubspec.yaml"
 tag="v$version"
 ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "$tag exists"
@@ -47,12 +50,26 @@ wait "$analyze" || fail "flutter analyze found problems"
 wait "$tests" || fail "tests failed"
 
 echo "Building $tag..."
+defines=()
+[ -f config/secrets.json ] && defines=(--dart-define-from-file=config/secrets.json)
 flutter build apk --release --flavor sideload \
-  --target-platform android-arm,android-arm64
+  --target-platform android-arm,android-arm64 ${defines[@]+"${defines[@]}"}
 certificates=$("$ANDROID_HOME"/build-tools/36.0.0/apksigner verify \
   --print-certs "$APK")
 [[ "$certificates" == *"SHA-256 digest: $CERTIFICATE"* ]] ||
   fail "the APK is not signed with the release key (android/key.properties)"
+
+# Release builds are optimized differently from all others. One of them once
+# crashed on start although every test had passed.
+echo "Starting it on $emulator..."
+app=com.djordjebojovic.gluggle
+adb -s "$emulator" install -r "$APK" >/dev/null || fail "the APK does not install"
+adb -s "$emulator" logcat -c
+adb -s "$emulator" shell am start -W -n "$app/.MainActivity" >/dev/null
+sleep 10
+pid=$(adb -s "$emulator" shell pidof "$app" || true)
+crash=$(adb -s "$emulator" logcat -d -b crash | grep "$app" || true)
+[ -n "$pid" ] && [ -z "$crash" ] || fail "the app crashes on start"
 
 name="gluggle-$tag.apk"
 out=$(mktemp -d)
