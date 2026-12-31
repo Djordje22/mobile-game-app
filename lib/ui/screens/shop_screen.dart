@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../game/board.dart';
 import '../../game/level.dart';
 import '../../services/audio_service.dart';
 import '../../state/app_state.dart';
+import '../../store/products.dart';
 import '../board/board_view.dart';
 import '../board/game_controller.dart';
 import '../strings.dart';
@@ -11,6 +14,7 @@ import '../theme/palette.dart';
 import '../theme/skins.dart';
 import '../widgets/chunky_button.dart';
 import '../widgets/common.dart';
+import '../widgets/store_widgets.dart';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
@@ -22,9 +26,21 @@ class ShopScreen extends StatefulWidget {
 class _ShopScreenState extends State<ShopScreen> {
   /// Price of the last item the player could not afford.
   int? _missing;
+  bool _isBundleOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The first try may have failed without a connection.
+    unawaited(AppScope.read(context).store.refresh());
+  }
 
   void _use(Skin skin) {
     final app = AppScope.read(context);
+    if (skin.product != null && !app.owns(skin)) {
+      setState(() => _isBundleOpen = true);
+      return;
+    }
     final isPurchase = !app.owns(skin);
     if (!app.useSkin(skin)) {
       app.audio.play(Sfx.invalid);
@@ -74,10 +90,26 @@ class _ShopScreenState extends State<ShopScreen> {
                       Expanded(
                         child: CustomScrollView(
                           slivers: [
+                            if (app.store.isPreview)
+                              const SliverToBoxAdapter(child: PreviewNotice()),
+                            if (app.sellsNoAds)
+                              const SliverPadding(
+                                padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
+                                sliver: SliverToBoxAdapter(
+                                  child: NoAdsOffers(),
+                                ),
+                              ),
+                            ..._buildCoins(app),
                             const _SectionTitle(Strings.tubes),
-                            _SkinGrid(skins: TubeStyle.all, onUse: _use),
+                            _SkinGrid(
+                              skins: _visible(app, TubeStyle.all),
+                              onUse: _use,
+                            ),
                             const _SectionTitle(Strings.backgrounds),
-                            _SkinGrid(skins: Backdrop.all, onUse: _use),
+                            _SkinGrid(
+                              skins: _visible(app, Backdrop.all),
+                              onUse: _use,
+                            ),
                             const SliverPadding(
                               padding: EdgeInsets.only(bottom: 24),
                             ),
@@ -94,10 +126,45 @@ class _ShopScreenState extends State<ShopScreen> {
                 price: price,
                 onClose: () => setState(() => _missing = null),
               ),
+            if (_isBundleOpen)
+              NoAdsPanel(onClose: () => setState(() => _isBundleOpen = false)),
           ],
         ),
       ),
     );
+  }
+
+  /// Hides premium looks that cannot be bought right now.
+  static List<Skin> _visible(AppState app, List<Skin> skins) => [
+    for (final skin in skins)
+      if (app.owns(skin) ||
+          skin.product == null ||
+          app.store.priceOf(skin.product!) != null)
+        skin,
+  ];
+
+  List<Widget> _buildCoins(AppState app) {
+    final cards = [
+      if (app.canWatchForCoins) const FreeCoinsCard(),
+      for (final product in StoreProduct.coinPacks)
+        if (app.store.priceOf(product) != null) CoinPackCard(product: product),
+    ];
+    if (cards.isEmpty) return const [];
+    return [
+      const _SectionTitle(Strings.coins),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 140,
+            mainAxisExtent: 172,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+          ),
+          delegate: SliverChildListDelegate(cards),
+        ),
+      ),
+    ];
   }
 }
 
@@ -223,12 +290,22 @@ class _SkinCard extends StatelessWidget {
                     edgeColor: isOwned
                         ? AppColors.mintDark
                         : AppColors.primaryDark,
-                    semanticLabel: '${skin.name}, ${skin.price}',
+                    semanticLabel: switch (skin) {
+                      _ when isSelected => '${skin.name}, ${Strings.inUse}',
+                      _ when isOwned => '${skin.name}, ${Strings.use}',
+                      Skin(product: _?) => '${skin.name}, ${Strings.inBundle}',
+                      _ => '${skin.name}, ${skin.price}',
+                    },
                     onPressed: isSelected ? null : onUse,
                     child: isOwned
                         ? Text(
                             isSelected ? Strings.inUse : Strings.use,
                             style: const TextStyle(fontSize: 17),
+                          )
+                        : skin.product != null
+                        ? const Text(
+                            Strings.inBundle,
+                            style: TextStyle(fontSize: 17),
                           )
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,

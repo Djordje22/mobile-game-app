@@ -1,17 +1,32 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../ads/ad_policy.dart';
+import '../ads/ad_service.dart';
+import '../ads/admob_ad_service.dart';
+import '../config/ad_config.dart';
 import '../config/app_config.dart';
 import '../config/economy.dart';
+import '../config/monetization_config.dart';
 import '../data/level_repository.dart';
 import '../data/save_data.dart';
 import '../data/save_store.dart';
 import '../game/level.dart';
+import '../services/analytics.dart';
 import '../services/audio_service.dart';
 import '../services/haptics_service.dart';
 import '../services/review_service.dart';
+import '../store/billing_backend.dart';
+import '../store/play_billing.dart';
+import '../store/preview_billing.dart';
+import '../store/products.dart';
+import '../store/store_controller.dart';
 import '../ui/theme/skins.dart';
 import '../update/update_backend.dart';
 import '../update/update_controller.dart';
@@ -31,10 +46,16 @@ class WinReward {
   final Map<Booster, int> boosters;
 
   int get total => coins + firstWinBonus;
+
+  WinReward get doubled => WinReward(
+    coins: coins * 2,
+    firstWinBonus: firstWinBonus * 2,
+    boosters: boosters,
+  );
 }
 
 /// Progress, settings and services shared by all screens.
-class AppState extends ChangeNotifier {
+class AppState extends ChangeNotifier implements PurchaseLedger {
   AppState({
     required this.levels,
     required this._store,
@@ -43,12 +64,25 @@ class AppState extends ChangeNotifier {
     AudioService? audio,
     HapticsService? haptics,
     UpdateController? updates,
+    AdService? ads,
+    BillingBackend? billing,
+    this.analytics = const Analytics(),
     this.review = const ReviewService(),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
+       ads = ads ?? NoAdService(),
+       _adPolicy = AdPolicy(isFirstSession: _save.sessions <= 1, clock: clock),
        audio = audio ?? AudioService(),
        haptics = haptics ?? HapticsService(),
        updates = updates ?? UpdateController(currentVersionCode: 0) {
+    store = StoreController(
+      backend: billing,
+      ledger: this,
+      analytics: analytics,
+    );
+    // Ads and prices come and go, and most screens show them.
+    this.ads.addListener(notifyListeners);
+    store.addListener(notifyListeners);
     _applySettings();
   }
 
@@ -65,35 +99,73 @@ class AppState extends ChangeNotifier {
       save: save.copyWith(
         level: AppConfig.startLevel > 0 ? AppConfig.startLevel : null,
         coins: AppConfig.startCoins > 0 ? AppConfig.startCoins : null,
+        sessions: save.sessions + 1,
       ),
       versionName: package.version,
       updates: UpdateController(
         currentVersionCode: int.tryParse(package.buildNumber) ?? 0,
         backend: UpdateBackend.forThisBuild(),
       ),
+      ads: Platform.isAndroid && AdConfig.isEnabled ? AdMobAdService() : null,
+      billing: _billingForThisBuild(),
     );
-    // Neither of these may delay the first screen.
-    unawaited(state.audio.load());
-    unawaited(state.updates.check());
+    unawaited(store.save(state.save));
     return state;
+  }
+
+  static BillingBackend? _billingForThisBuild() {
+    if (!Platform.isAndroid) return null;
+    return kReleaseMode || appFlavor == 'play'
+        ? PlayBilling()
+        : PreviewBilling();
+  }
+
+  /// Starts everything that must not delay the first screen.
+  void startServices() {
+    unawaited(audio.load());
+    unawaited(updates.check());
+    unawaited(store.start());
+    unawaited(ads.start());
+  }
+
+  /// Call when the player comes back to the game.
+  void onResume() {
+    unawaited(updates.onResume());
+    unawaited(store.onResume());
+    if (!isAdFree && _adPolicy.allowsAppOpen && ads.isAppOpenReady) {
+      unawaited(ads.showAppOpen());
+    }
   }
 
   final LevelRepository levels;
   final AudioService audio;
   final HapticsService haptics;
   final ReviewService review;
+  final AdService ads;
+  final Analytics analytics;
+  late final StoreController store;
   final UpdateController updates;
   final String versionName;
   final SaveStore _store;
   final DateTime Function() _clock;
+  final AdPolicy _adPolicy;
   SaveData _save;
 
   /// Restarts per level since the app started. Skip Level unlocks from it.
   final Map<int, int> _restarts = {};
 
   SaveData get save => _save;
-  TubeStyle get tubeStyle => TubeStyle.byId(_save.tubeStyle).on(backdrop);
-  Backdrop get backdrop => Backdrop.byId(_save.backdrop);
+
+  /// A premium look goes back to the default when its purchase is refunded.
+  TubeStyle get tubeStyle {
+    final style = TubeStyle.byId(_save.tubeStyle);
+    return (owns(style) ? style : TubeStyle.all.first).on(backdrop);
+  }
+
+  Backdrop get backdrop {
+    final backdrop = Backdrop.byId(_save.backdrop);
+    return owns(backdrop) ? backdrop : Backdrop.all.first;
+  }
 
   DateTime get today => _clock().toUtc();
   static String _dayKey(DateTime day) => day.toIso8601String().substring(0, 10);
@@ -201,9 +273,142 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// Shows an ad and adds one [booster] if it was watched to the end.
+  Future<bool> watchForBooster(Booster booster) async {
+    final isEarned = await _watch(switch (booster) {
+      Booster.undo => RewardedPlacement.undo,
+      Booster.tube => RewardedPlacement.tube,
+      Booster.hint => RewardedPlacement.hint,
+      Booster.skip => RewardedPlacement.skip,
+    });
+    if (isEarned) {
+      final count = _save.boosterCount(booster) + 1;
+      await _update(
+        _save.copyWith(boosters: {..._save.boosters, booster: count}),
+      );
+    }
+    return isEarned;
+  }
+
+  // Ads
+
+  bool get isAdFree => _save.entitlements.isNotEmpty;
+
+  bool get showsGameBanner =>
+      ads.hasBanners &&
+      !isAdFree &&
+      _save.level >= MonetizationConfig.bannerFromLevel;
+
+  Future<bool> _watch(RewardedPlacement placement) async {
+    if (!ads.isRewardedReady) return false;
+    final isEarned = await ads.showRewarded(placement);
+    _adPolicy.noteRewarded();
+    if (isEarned) {
+      analytics.log('ad_reward_earned', {'placement': placement.name});
+    }
+    return isEarned;
+  }
+
+  /// Shows an ad and pays [reward] a second time.
+  Future<bool> watchToDouble(WinReward reward) async {
+    final isEarned = await _watch(RewardedPlacement.doubleCoins);
+    if (isEarned) {
+      await _update(_save.copyWith(coins: _save.coins + reward.total));
+    }
+    return isEarned;
+  }
+
+  int get coinAdsLeft => _save.lastCoinAd == _dayKey(today)
+      ? math.max(0, Economy.coinAdsPerDay - _save.coinAds)
+      : Economy.coinAdsPerDay;
+
+  bool get canWatchForCoins => ads.isRewardedReady && coinAdsLeft > 0;
+
+  Future<bool> watchForCoins() async {
+    if (!canWatchForCoins) return false;
+    final isEarned = await _watch(RewardedPlacement.freeCoins);
+    if (isEarned) {
+      await _update(
+        _save.copyWith(
+          coins: _save.coins + Economy.coinsPerAd,
+          coinAds: Economy.coinAdsPerDay - coinAdsLeft + 1,
+          lastCoinAd: _dayKey(today),
+        ),
+      );
+    }
+    return isEarned;
+  }
+
+  /// Shows an interstitial after a win when the rules allow one. Completes
+  /// when it closes, with false when there was none.
+  Future<bool> showInterstitialAfterWin(Level level) async {
+    final wonLevel = level.kind == LevelKind.daily
+        ? _save.level - 1
+        : level.number;
+    if (isAdFree ||
+        !_adPolicy.allowsInterstitial(wonLevel: wonLevel) ||
+        !ads.isInterstitialReady) {
+      return false;
+    }
+    if (!await ads.showInterstitial('level_win')) return false;
+    _adPolicy.noteInterstitial();
+    await _update(_save.copyWith(interstitials: _save.interstitials + 1));
+    return true;
+  }
+
+  // Real-money purchases
+
+  bool get sellsNoAds => !isAdFree && store.priceOf(StoreProduct.noAds) != null;
+
+  /// True when the No Ads offer should appear on its own. Counts as shown.
+  bool takeNoAdsOffer() {
+    final day = _dayKey(today);
+    if (!sellsNoAds ||
+        _save.interstitials < MonetizationConfig.noAdsOfferAfter ||
+        _save.lastNoAdsOffer == day) {
+      return false;
+    }
+    _update(_save.copyWith(lastNoAdsOffer: day));
+    return true;
+  }
+
+  @override
+  bool isGranted(String token) => _save.purchases.contains(token);
+
+  @override
+  Future<void> grant(
+    StoreProduct product,
+    String token, {
+    required bool withCoins,
+  }) {
+    final purchases = [..._save.purchases, token];
+    return _update(
+      _save.copyWith(
+        coins: withCoins ? _save.coins + product.coins : null,
+        entitlements: product.isConsumable
+            ? null
+            : {..._save.entitlements, product.id},
+        purchases: purchases.sublist(math.max(0, purchases.length - 30)),
+      ),
+    );
+  }
+
+  @override
+  Set<StoreProduct> get entitlements => {
+    for (final id in _save.entitlements) ?StoreProduct.byId(id),
+  };
+
+  @override
+  Future<void> setEntitlements(Set<StoreProduct> products) => _update(
+    _save.copyWith(entitlements: {for (final product in products) product.id}),
+  );
+
   // Shop
 
-  bool owns(Skin skin) => skin.price == 0 || _save.owned.contains(skin.id);
+  bool owns(Skin skin) => switch (skin.product) {
+    null => skin.price == 0 || _save.owned.contains(skin.id),
+    final product => _save.entitlements.contains(product.id),
+  };
 
   bool isSelected(Skin skin) => switch (skin) {
     TubeStyle() => tubeStyle.id == skin.id,
@@ -215,7 +420,7 @@ class AppState extends ChangeNotifier {
   bool useSkin(Skin skin) {
     var next = _save;
     if (!owns(skin)) {
-      if (next.coins < skin.price) return false;
+      if (skin.product != null || next.coins < skin.price) return false;
       next = next.copyWith(
         coins: next.coins - skin.price,
         owned: {...next.owned, skin.id},
@@ -251,14 +456,16 @@ class AppState extends ChangeNotifier {
   void setHaptics(bool value) => _update(_save.copyWith(haptics: value));
   void setColorblind(bool value) => _update(_save.copyWith(colorblind: value));
 
-  void _update(SaveData next) {
+  /// Completes when the change is stored on the device.
+  Future<void> _update(SaveData next) {
     _save = next;
     _applySettings();
     notifyListeners();
-    unawaited(_store.save(next));
+    return _store.save(next);
   }
 
   void _applySettings() {
+    ads.allowsForcedAds = !isAdFree;
     audio.enabled = _save.sound;
     haptics.enabled = _save.haptics;
   }

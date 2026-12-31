@@ -45,4 +45,8 @@ abstract final class Economy {
   ];
 
   static const int reviewAfterLevel = 15;
+
+  /// Coins for watching an ad in the shop.
+  static const int coinsPerAd = 25;
+  static const int coinAdsPerDay = 5;
 }

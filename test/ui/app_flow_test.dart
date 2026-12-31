@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gluggle/ads/ad_service.dart';
 import 'package:gluggle/app.dart';
 import 'package:gluggle/config/economy.dart';
 import 'package:gluggle/data/level_repository.dart';
@@ -16,6 +17,8 @@ import 'package:gluggle/ui/board/game_controller.dart';
 import 'package:gluggle/update/update_backend.dart';
 import 'package:gluggle/update/update_controller.dart';
 import 'package:gluggle/update/update_info.dart';
+
+import '../support/fakes.dart';
 
 /// Lets animations run without waiting for the endless home-screen demo.
 Future<void> _run(WidgetTester tester, int milliseconds) async {
@@ -89,6 +92,8 @@ void main() {
     WidgetTester tester, [
     SaveData? save,
     UpdateController? updates,
+    FakeAds? ads,
+    FakeStore? billing,
   ]) async {
     tester.view
       ..physicalSize = const Size(1080, 2280)
@@ -100,7 +105,10 @@ void main() {
       save: save ?? const SaveData(),
       haptics: HapticsService(enabled: false),
       updates: updates,
+      ads: ads,
+      billing: billing,
     );
+    await state.store.start();
     await tester.pumpWidget(GluggleApp(state: state));
     return state;
   }
@@ -212,9 +220,167 @@ void main() {
     expect(find.text('Not enough coins'), findsOneWidget);
     expect(controller.board.length, board.length);
     expect(state.save.coins, 50);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Close'));
     await _run(tester, 100);
     expect(find.text('Not enough coins'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  /// Solves the open level and waits for the win panel.
+  Future<void> win(WidgetTester tester) async {
+    final board = controllerOf(tester).board;
+    for (final Move(:from, :to) in const Solver().solve(board).moves) {
+      await _tapTube(tester, from);
+      await _tapTube(tester, to);
+    }
+    for (var i = 0; find.text('Next').evaluate().isEmpty; i++) {
+      expect(i, lessThan(1500));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await _run(tester, 700);
+  }
+
+  testWidgets('a video or coins pay for a booster', (tester) async {
+    final ads = FakeAds();
+    final state = await start(
+      tester,
+      const SaveData(level: 12, coins: 70, boosters: {}),
+      null,
+      ads,
+    );
+    await tester.tap(find.text('Play'));
+    await _run(tester, 500);
+    final controller = controllerOf(tester);
+    final tubes = controller.board.length;
+    expect(find.byKey(const ValueKey('banner-game')), findsOneWidget);
+
+    // Leaving the video early gives nothing.
+    ads.isWatched = false;
+    await tester.tap(find.text('Tube'));
+    await _run(tester, 400);
+    await tester.tap(find.text('Free'));
+    await _run(tester, 100);
+    expect(controller.board.length, tubes);
+
+    ads.isWatched = true;
+    await tester.tap(find.text('Tube'));
+    await _run(tester, 400);
+    await tester.tap(find.text('Free'));
+    await _run(tester, 100);
+    expect(controller.board.length, tubes + 1);
+    expect(ads.rewarded, [RewardedPlacement.tube, RewardedPlacement.tube]);
+    expect(state.save.coins, 70);
+    expect(state.save.boosterCount(Booster.tube), 0);
+
+    await tester.tap(find.text('Hint'));
+    await _run(tester, 400);
+    await tester.tap(find.bySemanticsLabel('Pay 30 coins'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await _run(tester, 100);
+    expect(state.save.coins, 40);
+    expect(controller.hint, isNotNull);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a win can be doubled, then an interstitial and the offer', (
+    tester,
+  ) async {
+    final ads = FakeAds();
+    final state = await start(
+      tester,
+      const SaveData(level: 6, coins: 0, sessions: 5, interstitials: 4),
+      null,
+      ads,
+      FakeStore(),
+    );
+    await tester.tap(find.text('Play'));
+    await _run(tester, 500);
+    await win(tester);
+    final coins = state.save.coins;
+    await tester.tap(find.bySemanticsLabel('Double coins'));
+    await _run(tester, 100);
+    expect(state.save.coins, 2 * coins);
+    expect(find.bySemanticsLabel('Double coins'), findsNothing);
+
+    // Too soon after a video for an interstitial.
+    await tester.tap(find.text('Next'));
+    await _run(tester, 300);
+    expect(ads.interstitials, 0);
+    expect(find.text('Level 7'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    final later = await start(tester, state.save, null, ads, FakeStore());
+    await tester.tap(find.text('Play'));
+    await _run(tester, 500);
+    await win(tester);
+    await tester.tap(find.text('Next'));
+    await _run(tester, 500);
+    expect(ads.interstitials, 1);
+    expect(find.text('Level 8'), findsOneWidget);
+    expect(find.text('Play without ads'), findsOneWidget);
+
+    final buy = find.bySemanticsLabel(RegExp('^No Ads, '));
+    await tester.ensureVisible(buy);
+    await _run(tester, 100);
+    await tester.tap(buy);
+    await _run(tester, 500);
+    expect(later.isAdFree, isTrue);
+    expect(find.text('Play without ads'), findsNothing);
+    expect(find.byKey(const ValueKey('banner-game')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the shop sells coins, and Aurora through the bundle', (
+    tester,
+  ) async {
+    final state = await start(
+      tester,
+      const SaveData(coins: 0),
+      null,
+      FakeAds(),
+      FakeStore(),
+    );
+    await tester.tap(find.text('Shop'));
+    await _run(tester, 500);
+    Future<void> scrollTo(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(finder);
+      await _run(tester, 200);
+    }
+
+    final pack = find.text(r'$0.99');
+    await scrollTo(pack);
+    await tester.tap(pack);
+    await _run(tester, 300);
+    expect(state.save.coins, 500);
+    expect(find.text('Thank you! You got 500 coins.'), findsOneWidget);
+    await tester.tap(find.text('Free'));
+    await _run(tester, 300);
+    expect(state.save.coins, 500 + Economy.coinsPerAd);
+
+    // The message at the bottom would cover the button.
+    await _run(tester, 5000);
+    await scrollTo(find.text('In bundle'));
+    await tester.tap(find.text('In bundle'));
+    await _run(tester, 500);
+    expect(find.text('Play without ads'), findsOneWidget);
+    final bundle = find.bySemanticsLabel(RegExp('^No Ads bundle')).last;
+    await tester.ensureVisible(bundle);
+    await _run(tester, 100);
+    await tester.tap(bundle);
+    await _run(tester, 500);
+    expect(state.isAdFree, isTrue);
+    expect(state.save.coins, 1500 + Economy.coinsPerAd);
+    expect(find.text('In bundle'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -295,7 +461,13 @@ void main() {
 
   testWidgets('screens fit a small phone and a tablet', (tester) async {
     for (final size in const [Size(320, 568), Size(800, 1280)]) {
-      await start(tester, const SaveData(level: 505, coins: 123456));
+      await start(
+        tester,
+        const SaveData(level: 505, coins: 123456, boosters: {}),
+        null,
+        FakeAds(),
+        FakeStore(),
+      );
       tester.view
         ..physicalSize = size
         ..devicePixelRatio = 1;
@@ -314,6 +486,16 @@ void main() {
       await tester.tap(find.text('Play'));
       await _run(tester, 500);
       expect(tester.takeException(), isNull, reason: 'game at $size');
+      await tester.tap(find.text('Hint'));
+      await _run(tester, 500);
+      expect(tester.takeException(), isNull, reason: 'booster at $size');
+      await tester.tap(find.text('Close'));
+      await _run(tester, 100);
+      await tester.tap(find.bySemanticsLabel('Home'));
+      await _run(tester, 500);
+      await tester.tap(find.bySemanticsLabel('No Ads'));
+      await _run(tester, 500);
+      expect(tester.takeException(), isNull, reason: 'offer at $size');
       await tester.pumpWidget(const SizedBox());
     }
   });

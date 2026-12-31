@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -12,6 +13,19 @@ val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
+
+// Flutter hands over every --dart-define as base64.
+val dartDefines = (project.findProperty("dart-defines") as String?).orEmpty()
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .associate { it.substringBefore("=") to it.substringAfter("=", "") }
+
+// Google's public sample app ID, for debug and preview builds only.
+val sampleAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val adMobAppId = dartDefines["ADMOB_ANDROID_APP_ID"].orEmpty()
+    .takeUnless { it.startsWith(sampleAdMobAppId.substringBefore("~")) }
+    .orEmpty()
 
 android {
     namespace = "com.djordjebojovic.gluggle"
@@ -30,6 +44,9 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "Gluggle"
+        manifestPlaceholders["adMobAppId"] = sampleAdMobAppId
+        manifestPlaceholders["adsEnabled"] = "true"
     }
 
     // Google Play forbids apps that update themselves, so the updater for APKs
@@ -53,6 +70,18 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
+            // Without a real app ID the ads SDK stays off. It would crash on
+            // start with an empty one, and test IDs must never ship.
+            manifestPlaceholders["adMobAppId"] = adMobAppId
+            manifestPlaceholders["adsEnabled"] = "${adMobAppId.isNotEmpty()}"
+        }
+        // The preview app: test ads and a simulated store at full speed. It
+        // installs next to the real game.
+        getByName("profile") {
+            applicationIdSuffix = ".preview"
+            manifestPlaceholders["appLabel"] = "Gluggle Preview"
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
         }

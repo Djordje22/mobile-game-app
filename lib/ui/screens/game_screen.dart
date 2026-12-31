@@ -14,6 +14,7 @@ import '../theme/palette.dart';
 import '../widgets/chunky_button.dart';
 import '../widgets/common.dart';
 import '../widgets/confetti.dart';
+import '../widgets/store_widgets.dart';
 import 'settings_screen.dart';
 import 'shop_screen.dart';
 
@@ -31,10 +32,14 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   GameController? _controller;
-  ({WinReward reward, int stars})? _win;
+  ({WinReward reward, int stars, bool isDoubled})? _win;
 
-  /// Price of the booster the player could not afford.
-  int? _missing;
+  /// Booster on offer for an ad or coins.
+  Booster? _offer;
+  bool _isNoAdsOpen = false;
+
+  /// True while a full-screen ad is on its way, so that taps do nothing.
+  bool _isBusy = false;
   String? _tip;
   bool _stuckDismissed = false;
   bool _boardSettled = true;
@@ -102,7 +107,7 @@ class _GameScreenState extends State<GameScreen> {
       if (!mounted) return;
       _app.audio.play(Sfx.win);
       _app.haptics.heavy();
-      setState(() => _win = (reward: reward, stars: stars));
+      setState(() => _win = (reward: reward, stars: stars, isDoubled: false));
     });
   }
 
@@ -141,15 +146,54 @@ class _GameScreenState extends State<GameScreen> {
     return tip.$2;
   }
 
-  /// Pays for [booster], or explains what is missing.
+  /// Uses [booster] if the player owns one. Otherwise offers an ad or coins.
+  void _request(Booster booster) {
+    final app = _app;
+    final isOwned = app.save.boosterCount(booster) > 0;
+    if (isOwned || (app.canPay(booster) && !app.ads.isRewardedReady)) {
+      _use(booster);
+      return;
+    }
+    if (!app.ads.isRewardedReady) app.audio.play(Sfx.invalid);
+    setState(() => _offer = booster);
+  }
+
+  Future<void> _watchFor(Booster booster) async {
+    if (_isBusy) return;
+    _isBusy = true;
+    final isEarned = await _app.watchForBooster(booster);
+    _isBusy = false;
+    if (!mounted) return;
+    setState(() => _offer = null);
+    if (isEarned) _use(booster);
+  }
+
+  void _use(Booster booster) {
+    setState(() => _offer = null);
+    switch (booster) {
+      case Booster.undo:
+        if (!_pay(Booster.undo)) return;
+        _controller!
+          ..refillUndos()
+          ..undo();
+      case Booster.tube:
+        if (_controller!.canAddTube && _pay(Booster.tube)) {
+          _controller!.addTube();
+        }
+      case Booster.hint:
+        unawaited(_showHint());
+      case Booster.skip:
+        final level = _controller!.level;
+        if (!_app.canSkip(level) || !_pay(Booster.skip)) return;
+        _app.skipLevel(level);
+        unawaited(_load(level.number + 1));
+    }
+  }
+
   bool _pay(Booster booster) {
     final app = _app;
     final usesCoins = app.save.boosterCount(booster) == 0;
-    if (!app.pay(booster)) {
-      app.audio.play(Sfx.invalid);
-      setState(() => _missing = Economy.prices[booster]);
-      return false;
-    }
+    if (!app.pay(booster)) return false;
     if (usesCoins) app.audio.play(Sfx.coin, volume: 0.7);
     return true;
   }
@@ -157,11 +201,7 @@ class _GameScreenState extends State<GameScreen> {
   void _undo() {
     final controller = _controller!;
     if (!controller.canUndo) return;
-    if (controller.undosLeft == 0) {
-      if (!_pay(Booster.undo)) return;
-      controller.refillUndos();
-    }
-    controller.undo();
+    controller.undosLeft > 0 ? controller.undo() : _request(Booster.undo);
   }
 
   void _restart() {
@@ -170,52 +210,73 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _addTube() {
-    final controller = _controller!;
-    if (controller.canAddTube && _pay(Booster.tube)) controller.addTube();
+    if (_controller!.canAddTube) _request(Booster.tube);
   }
 
   void _skip() {
-    final level = _controller!.level;
-    if (!_app.canSkip(level) || !_pay(Booster.skip)) return;
-    _app.skipLevel(level);
-    unawaited(_load(level.number + 1));
+    if (_app.canSkip(_controller!.level)) _request(Booster.skip);
   }
 
-  Future<void> _hint() async {
-    final controller = _controller!;
-    if (!_app.canPay(Booster.hint)) {
-      _pay(Booster.hint);
-      return;
-    }
-    // Free when the same hint is still showing or there is nothing to show.
-    if (controller.hint != null) return;
-    final result = await controller.requestHint();
+  void _hint() {
+    // Free while the same hint is still showing.
+    if (_controller!.hint == null) _request(Booster.hint);
+  }
+
+  /// Pays only when there is a hint to show.
+  Future<void> _showHint() async {
+    final result = await _controller!.requestHint();
     if (!mounted) return;
     switch (result) {
       case HintResult.shown:
         _pay(Booster.hint);
       case HintResult.noSolution:
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            const SnackBar(
-              behavior: SnackBarBehavior.floating,
-              content: Text(Strings.noHint),
-            ),
-          );
+        showMessage(context, Strings.noHint);
       case HintResult.ignored:
         break;
     }
   }
 
-  void _next() {
+  Future<void> _double() async {
+    final win = _win!;
+    if (_isBusy || win.isDoubled) return;
+    _isBusy = true;
+    final isEarned = await _app.watchToDouble(win.reward);
+    _isBusy = false;
+    if (!mounted || !isEarned) return;
+    _app.audio.play(Sfx.coin);
+    setState(
+      () => _win = (
+        reward: win.reward.doubled,
+        stars: win.stars,
+        isDoubled: true,
+      ),
+    );
+  }
+
+  Future<void> _next() async {
+    if (_isBusy) return;
+    _isBusy = true;
     final level = _controller!.level;
+    final stars = _win!.stars;
+    final hadAd = await _app.showInterstitialAfterWin(level);
+    _isBusy = false;
+    if (!mounted) return;
     if (level.kind == LevelKind.daily) {
       Navigator.of(context).pop();
       return;
     }
-    _app.maybeAskForReview(level: level, stars: _win!.stars);
+    // Right after an ad is a bad moment to ask for a rating.
+    if (!hadAd) _app.maybeAskForReview(level: level, stars: stars);
+    if (hadAd && _app.takeNoAdsOffer()) _isNoAdsOpen = true;
     unawaited(_load(level.number + 1));
+  }
+
+  void _openShop() {
+    setState(() => _offer = null);
+    unawaited(
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const ShopScreen())),
+    );
   }
 
   void _openSettings() => unawaited(
@@ -273,6 +334,13 @@ class _GameScreenState extends State<GameScreen> {
                       onHint: _hint,
                       onSkip: _skip,
                     ),
+                  // Kept away from the buttons, so that nobody hits it by
+                  // accident.
+                  if (controller != null && app.showsGameBanner)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: app.ads.banner('game'),
+                    ),
                 ],
               ),
             ),
@@ -295,15 +363,26 @@ class _GameScreenState extends State<GameScreen> {
                 moves: controller.moves,
                 reward: win.reward,
                 stars: win.stars,
+                onDouble:
+                    !win.isDoubled &&
+                        win.reward.total > 0 &&
+                        app.ads.isRewardedReady
+                    ? _double
+                    : null,
                 onNext: _next,
               ),
               const Confetti(),
             ],
-            if (_missing case final price?)
-              NotEnoughCoinsPanel(
-                price: price,
-                onClose: () => setState(() => _missing = null),
+            if (_offer case final booster?)
+              BoosterPanel(
+                booster: booster,
+                onWatch: () => unawaited(_watchFor(booster)),
+                onPay: () => _use(booster),
+                onShop: _openShop,
+                onClose: () => setState(() => _offer = null),
               ),
+            if (_isNoAdsOpen)
+              NoAdsPanel(onClose: () => setState(() => _isNoAdsOpen = false)),
           ],
         ),
       ),
@@ -628,8 +707,12 @@ class _PriceBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final owned = AppScope.of(context).save.boosterCount(booster);
+    final app = AppScope.of(context);
+    final owned = app.save.boosterCount(booster);
     if (owned > 0) return _CountBadge(owned);
+    if (app.ads.isRewardedReady) {
+      return const _Badge(color: AppColors.accent, child: AdIcon(size: 17));
+    }
     return _Badge(
       color: Colors.white,
       child: Row(
@@ -789,6 +872,7 @@ class _WinPanel extends StatelessWidget {
     required this.moves,
     required this.reward,
     required this.stars,
+    required this.onDouble,
     required this.onNext,
   });
 
@@ -796,6 +880,9 @@ class _WinPanel extends StatelessWidget {
   final int moves;
   final WinReward reward;
   final int stars;
+
+  /// Null when there is nothing to double, or no ad for it.
+  final VoidCallback? onDouble;
   final VoidCallback onNext;
 
   @override
@@ -847,6 +934,25 @@ class _WinPanel extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 20),
+          if (onDouble != null) ...[
+            ChunkyButton(
+              color: AppColors.gold,
+              edgeColor: AppColors.goldDark,
+              semanticLabel: Strings.doubleCoins,
+              onPressed: onDouble,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const AdIcon(),
+                  const SizedBox(width: 10),
+                  Text('+${reward.total}'),
+                  const SizedBox(width: 6),
+                  const CoinIcon(size: 26),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           ChunkyButton(
             color: AppColors.mint,
             edgeColor: AppColors.mintDark,

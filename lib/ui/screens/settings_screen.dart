@@ -8,10 +8,17 @@ import '../strings.dart';
 import '../theme/palette.dart';
 import '../widgets/chunky_button.dart';
 import '../widgets/common.dart';
+import '../widgets/store_widgets.dart';
 import '../widgets/update_panel.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  static Future<void> _restore(BuildContext context) async {
+    final isDone = await AppScope.read(context).store.restore();
+    if (!context.mounted) return;
+    showMessage(context, isDone ? Strings.restoreDone : Strings.restoreFailed);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +80,16 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   _UpdateRow(updates: app.updates),
+                  if (app.store.isOpen && !app.store.isPreview)
+                    _PanelButton(
+                      text: Strings.restorePurchases,
+                      onPressed: () => unawaited(_restore(context)),
+                    ),
+                  if (app.ads.needsPrivacyOptions)
+                    _PanelButton(
+                      text: Strings.privacyChoices,
+                      onPressed: () => unawaited(app.ads.showPrivacyOptions()),
+                    ),
                   Text(
                     '${Strings.version} ${app.versionName}',
                     textAlign: TextAlign.center,
@@ -124,22 +141,38 @@ class _UpdateRowState extends State<_UpdateRow> {
     if (!updates.isSupported) return const SizedBox.shrink();
     return ListenableBuilder(
       listenable: updates,
-      builder: (context, _) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: ChunkyButton(
-          color: AppColors.panel,
-          edgeColor: const Color(0xFFAFC1EF),
-          onPressed: updates.isChecking ? null : () => unawaited(_check()),
-          child: Text(switch (updates) {
-            UpdateController(isChecking: true) => Strings.checking,
-            UpdateController(hasUpdate: true) => Strings.updateTitle,
-            _ when _hasChecked => Strings.upToDate,
-            _ => Strings.checkUpdates,
-          }, style: const TextStyle(color: AppColors.ink, fontSize: 18)),
-        ),
+      builder: (context, _) => _PanelButton(
+        text: switch (updates) {
+          UpdateController(isChecking: true) => Strings.checking,
+          UpdateController(hasUpdate: true) => Strings.updateTitle,
+          _ when _hasChecked => Strings.upToDate,
+          _ => Strings.checkUpdates,
+        },
+        onPressed: updates.isChecking ? null : () => unawaited(_check()),
       ),
     );
   }
+}
+
+class _PanelButton extends StatelessWidget {
+  const _PanelButton({required this.text, required this.onPressed});
+
+  final String text;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: ChunkyButton(
+      color: AppColors.panel,
+      edgeColor: const Color(0xFFAFC1EF),
+      onPressed: onPressed,
+      child: Text(
+        text,
+        style: const TextStyle(color: AppColors.ink, fontSize: 18),
+      ),
+    ),
+  );
 }
 
 /// The update panel as a dialog that closes when the player picks "Later".

@@ -39,9 +39,16 @@ class SaveData {
     this.backdrop = '',
     this.seenTips = const {},
     this.reviewAsked = false,
+    this.sessions = 0,
+    this.interstitials = 0,
+    this.lastNoAdsOffer = '',
+    this.lastCoinAd = '',
+    this.coinAds = 0,
+    this.entitlements = const {},
+    this.purchases = const [],
   });
 
-  static const int version = 2;
+  static const int version = 3;
 
   /// The level the Play button opens.
   final int level;
@@ -74,6 +81,25 @@ class SaveData {
   final Set<String> seenTips;
   final bool reviewAsked;
 
+  /// How often the game was started.
+  final int sessions;
+
+  /// Interstitials shown so far.
+  final int interstitials;
+
+  /// Day the No Ads offer last appeared on its own.
+  final String lastNoAdsOffer;
+
+  /// Day of the last ad watched for coins, and how many that day.
+  final String lastCoinAd;
+  final int coinAds;
+
+  /// Ids of store products the player owns forever.
+  final Set<String> entitlements;
+
+  /// Tokens of the latest purchases that were paid out, oldest first.
+  final List<String> purchases;
+
   int boosterCount(Booster booster) => boosters[booster] ?? 0;
 
   SaveData copyWith({
@@ -92,6 +118,13 @@ class SaveData {
     String? backdrop,
     Set<String>? seenTips,
     bool? reviewAsked,
+    int? sessions,
+    int? interstitials,
+    String? lastNoAdsOffer,
+    String? lastCoinAd,
+    int? coinAds,
+    Set<String>? entitlements,
+    List<String>? purchases,
   }) => SaveData(
     level: level ?? this.level,
     coins: coins ?? this.coins,
@@ -108,6 +141,13 @@ class SaveData {
     backdrop: backdrop ?? this.backdrop,
     seenTips: seenTips ?? this.seenTips,
     reviewAsked: reviewAsked ?? this.reviewAsked,
+    sessions: sessions ?? this.sessions,
+    interstitials: interstitials ?? this.interstitials,
+    lastNoAdsOffer: lastNoAdsOffer ?? this.lastNoAdsOffer,
+    lastCoinAd: lastCoinAd ?? this.lastCoinAd,
+    coinAds: coinAds ?? this.coinAds,
+    entitlements: entitlements ?? this.entitlements,
+    purchases: purchases ?? this.purchases,
   );
 
   Map<String, Object?> toJson() => {
@@ -131,6 +171,13 @@ class SaveData {
     'backdrop': backdrop,
     'seenTips': seenTips.toList(),
     'reviewAsked': reviewAsked,
+    'sessions': sessions,
+    'interstitials': interstitials,
+    'lastNoAdsOffer': lastNoAdsOffer,
+    'lastCoinAd': lastCoinAd,
+    'coinAds': coinAds,
+    'entitlements': entitlements.toList(),
+    'purchases': purchases,
   };
 
   static SaveData fromJson(Map<String, Object?> json) {
@@ -182,6 +229,13 @@ class SaveData {
       backdrop: read('backdrop', defaults.backdrop),
       seenTips: strings('seenTips'),
       reviewAsked: read('reviewAsked', defaults.reviewAsked),
+      sessions: count('sessions', defaults.sessions),
+      interstitials: count('interstitials', defaults.interstitials),
+      lastNoAdsOffer: read('lastNoAdsOffer', defaults.lastNoAdsOffer),
+      lastCoinAd: read('lastCoinAd', defaults.lastCoinAd),
+      coinAds: count('coinAds', defaults.coinAds),
+      entitlements: strings('entitlements'),
+      purchases: strings('purchases').toList(),
     );
   }
 }

@@ -9,6 +9,8 @@ import 'package:gluggle/game/level.dart';
 import 'package:gluggle/state/app_state.dart';
 import 'package:gluggle/ui/theme/skins.dart';
 
+import '../support/fakes.dart';
+
 Level _level(int number, [LevelKind kind = LevelKind.normal]) => Level(
   number: number,
   par: 10,
@@ -27,13 +29,18 @@ void main() {
   setUpAll(() async => levels = await LevelRepository.load(rootBundle));
   setUp(() => now = DateTime.utc(2027, 3, 10, 12));
 
-  AppState create([SaveData save = const SaveData(coins: 0, boosters: {})]) =>
-      AppState(
-        levels: levels,
-        store: MemorySaveStore(),
-        save: save,
-        clock: () => now,
-      );
+  AppState create([
+    SaveData save = const SaveData(coins: 0, boosters: {}),
+    FakeAds? ads,
+    FakeStore? billing,
+  ]) => AppState(
+    levels: levels,
+    store: MemorySaveStore(),
+    save: save,
+    ads: ads,
+    billing: billing,
+    clock: () => now,
+  );
 
   group('level rewards', () {
     test('the first win of each day pays a bonus', () {
@@ -156,8 +163,74 @@ void main() {
     test('ids are unique and each kind has one free default', () {
       final skins = <Skin>[...TubeStyle.all, ...Backdrop.all];
       expect({for (final skin in skins) skin.id}, hasLength(skins.length));
-      expect(TubeStyle.all.where((s) => s.price == 0), [TubeStyle.all.first]);
-      expect(Backdrop.all.where((s) => s.price == 0), [Backdrop.all.first]);
+      bool isFree(Skin skin) => skin.price == 0 && skin.product == null;
+      expect(TubeStyle.all.where(isFree), [TubeStyle.all.first]);
+      expect(Backdrop.all.where(isFree), [Backdrop.all.first]);
+    });
+  });
+
+  group('ads', () {
+    const veteran = SaveData(level: 20, coins: 0, boosters: {}, sessions: 9);
+
+    test('a watched video adds the booster, a skipped one does not', () async {
+      final ads = FakeAds();
+      final app = create(veteran, ads);
+      expect(await app.watchForBooster(Booster.tube), isTrue);
+      expect(app.save.boosterCount(Booster.tube), 1);
+      ads.isWatched = false;
+      expect(await app.watchForBooster(Booster.tube), isFalse);
+      expect(app.save.boosterCount(Booster.tube), 1);
+    });
+
+    test('free coins run out after five videos and return next day', () async {
+      final app = create(veteran, FakeAds());
+      for (var i = 0; i < Economy.coinAdsPerDay; i++) {
+        expect(await app.watchForCoins(), isTrue);
+      }
+      expect(app.canWatchForCoins, isFalse);
+      expect(await app.watchForCoins(), isFalse);
+      expect(app.save.coins, 5 * Economy.coinsPerAd);
+      now = now.add(const Duration(days: 1));
+      expect(app.coinAdsLeft, 5);
+      expect(await app.watchForCoins(), isTrue);
+      expect(app.coinAdsLeft, 4);
+    });
+
+    test('doubling pays the whole reward again', () async {
+      final app = create(veteran, FakeAds());
+      final reward = app.completeLevel(_level(20), moves: 9);
+      await app.watchToDouble(reward);
+      expect(app.save.coins, 2 * reward.total);
+    });
+
+    test('interstitials follow the rules, then No Ads is offered', () async {
+      final ads = FakeAds();
+      final app = create(veteran, ads, FakeStore());
+      await app.store.start();
+      expect(await app.showInterstitialAfterWin(_level(3)), isFalse);
+      for (var i = 0; i < 5; i++) {
+        expect(app.takeNoAdsOffer(), isFalse);
+        expect(await app.showInterstitialAfterWin(_level(20)), isTrue);
+        expect(await app.showInterstitialAfterWin(_level(21)), isFalse);
+        now = now.add(const Duration(minutes: 1));
+      }
+      expect(ads.interstitials, 5);
+      expect(app.takeNoAdsOffer(), isTrue);
+      expect(app.takeNoAdsOffer(), isFalse);
+      now = now.add(const Duration(days: 1));
+      expect(app.takeNoAdsOffer(), isTrue);
+    });
+
+    test('No Ads stops interstitials and banners, not videos', () async {
+      final app = create(
+        veteran.copyWith(entitlements: {'remove_ads'}),
+        FakeAds(),
+        FakeStore(),
+      );
+      expect(app.showsGameBanner, isFalse);
+      expect(await app.showInterstitialAfterWin(_level(20)), isFalse);
+      expect(app.takeNoAdsOffer(), isFalse);
+      expect(await app.watchForCoins(), isTrue);
     });
   });
 

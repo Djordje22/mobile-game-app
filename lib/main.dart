@@ -7,5 +7,7 @@ import 'state/app_state.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(GluggleApp(state: await AppState.load()));
+  final state = await AppState.load();
+  runApp(GluggleApp(state: state));
+  state.startServices();
 }

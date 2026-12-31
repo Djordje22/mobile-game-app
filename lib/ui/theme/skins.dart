@@ -1,10 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../store/products.dart';
 import 'palette.dart';
 
-/// Something the shop sells for coins.
+/// Something the shop sells for coins, or as part of a [product].
 sealed class Skin {
-  const Skin({required this.id, required this.name, required this.price});
+  const Skin({
+    required this.id,
+    required this.name,
+    required this.price,
+    this.product,
+  });
 
   /// Stored in the save. Never rename.
   final String id;
@@ -12,6 +18,9 @@ sealed class Skin {
 
   /// Coins. Zero means everyone owns it.
   final int price;
+
+  /// Real-money product that contains this. Coins cannot buy it then.
+  final StoreProduct? product;
 }
 
 /// How tubes are drawn. The proportions stay the same for every style, so the
@@ -21,6 +30,7 @@ class TubeStyle extends Skin {
     required super.id,
     required super.name,
     required super.price,
+    super.product,
     this.cornerFactor = 0.48,
     this.edge = AppColors.glassEdge,
     this.rim = const Color(0xF2FFFFFF),
@@ -50,6 +60,7 @@ class TubeStyle extends Skin {
           id: id,
           name: name,
           price: price,
+          product: product,
           cornerFactor: cornerFactor,
           edge: edge,
           rim: rim,
@@ -100,6 +111,16 @@ class TubeStyle extends Skin {
       glassOnDark: Color(0xE60B0E1A),
       cork: Color(0xFFFF3EA5),
     ),
+    TubeStyle(
+      id: 'tube_aurora',
+      name: 'Aurora',
+      price: 0,
+      product: StoreProduct.noAdsBundle,
+      cornerFactor: 0.42,
+      edge: Color(0xFF5FE3B4),
+      rim: Color(0xFFC9B8FF),
+      cork: Color(0xFFB06BFF),
+    ),
   ];
 
   static TubeStyle byId(String id) =>
@@ -112,6 +133,7 @@ class Backdrop extends Skin {
     required super.id,
     required super.name,
     required super.price,
+    super.product,
     required this.top,
     required this.bottom,
     this.isDark = false,
@@ -169,6 +191,15 @@ class Backdrop extends Skin {
       price: 800,
       top: Color(0xFF3A2F6B),
       bottom: Color(0xFF15112F),
+      isDark: true,
+    ),
+    Backdrop(
+      id: 'bg_aurora',
+      name: 'Aurora',
+      price: 0,
+      product: StoreProduct.noAdsBundle,
+      top: Color(0xFF12776F),
+      bottom: Color(0xFF3B1B66),
       isDark: true,
     ),
   ];

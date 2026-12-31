@@ -51,6 +51,9 @@ class _ChunkyButtonState extends State<ChunkyButton> {
       button: true,
       enabled: enabled,
       label: widget.semanticLabel,
+      // The label replaces the text inside instead of repeating it.
+      excludeSemantics: widget.semanticLabel != null,
+      onTap: enabled ? _onTap : null,
       child: GestureDetector(
         onTapDown: enabled ? (_) => _setPressed(true) : null,
         onTapUp: enabled ? (_) => _setPressed(false) : null,

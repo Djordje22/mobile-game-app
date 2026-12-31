@@ -1,7 +1,12 @@
 import '../config/economy.dart';
+import '../store/products.dart';
 
 /// User-visible text. Moves to ARB files in Phase 7.
 abstract final class Strings {
+  /// 18000 as "18,000".
+  static String number(int value) =>
+      '$value'.replaceAllMapped(RegExp(r'(?<=\d)(?=(\d{3})+$)'), (_) => ',');
+
   static const String play = 'Play';
   static String level(int number) => 'Level $number';
   static const String hard = 'Hard';
@@ -48,8 +53,65 @@ abstract final class Strings {
   static String notEnoughBody(int price) =>
       'You need $price coins. Win levels and play the Daily Challenge to '
       'earn more.';
+  static const String getCoins = 'Get coins';
   static const String ok = 'OK';
   static const String close = 'Close';
+
+  static String boosterTitle(Booster booster) => switch (booster) {
+    Booster.undo => '${Economy.undosPerLevel} more undos',
+    Booster.tube => 'Extra tube',
+    Booster.hint => 'Hint',
+    Booster.skip => 'Skip level',
+  };
+  static String boosterBody(Booster booster) => switch (booster) {
+    Booster.undo => 'Take back your last moves in this level.',
+    Booster.tube => 'One more empty tube for this level.',
+    Booster.hint => 'See the best next move.',
+    Booster.skip => 'Go straight to the next level.',
+  };
+  static const String watchFree = 'Free';
+  static String payCoins(int price) => 'Pay $price coins';
+  static const String doubleCoins = 'Double coins';
+
+  static const String ads = 'ADS';
+  static const String noAdsTitle = 'Play without ads';
+  static const String noAdsBody =
+      'No banners and no ads between levels, forever. Videos you choose to '
+      'watch for a reward stay.';
+  static const String notNow = 'Not now';
+  static const String bestValue = 'Best value';
+  static const String offerNoAds = 'No banners or pop-up ads';
+  static const String offerCoins = '1,000 coins';
+  static const String offerTheme = 'Aurora tubes and background';
+  static String product(StoreProduct product) => switch (product) {
+    StoreProduct.noAds => 'No Ads',
+    StoreProduct.noAdsBundle => 'No Ads bundle',
+    _ => '${number(product.coins)} coins',
+  };
+  static const String coins = 'Coins';
+  static const String free = 'Free';
+  static const String watchForCoins = 'Watch a video for free coins';
+  static String leftToday(int count) => '$count left today';
+  static const String inBundle = 'In bundle';
+  static String purchaseDone(StoreProduct product) => switch (product) {
+    StoreProduct.noAds => 'Thank you! Ads are gone.',
+    StoreProduct.noAdsBundle =>
+      'Thank you! Ads are gone, and you got ${number(product.coins)} coins '
+          'and Aurora.',
+    _ => 'Thank you! You got ${number(product.coins)} coins.',
+  };
+  static const String purchasePending =
+      'Your payment is still pending. You get your purchase as soon as it '
+      'goes through.';
+  static const String purchaseFailed =
+      'The purchase did not go through. Please try again later.';
+  static const String restorePurchases = 'Restore purchases';
+  static const String restoreDone = 'Your purchases are up to date';
+  static const String restoreFailed =
+      'Google Play did not answer. Check your connection and try again.';
+  static const String privacyChoices = 'Privacy choices';
+  static const String previewStore =
+      'Preview version: purchases are simulated and free.';
 
   static const String tubes = 'Tubes';
   static const String backgrounds = 'Backgrounds';

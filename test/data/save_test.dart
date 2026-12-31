@@ -29,6 +29,13 @@ void main() {
     backdrop: 'bg_night',
     seenTips: {'hint'},
     reviewAsked: true,
+    sessions: 7,
+    interstitials: 6,
+    lastNoAdsOffer: '2027-01-02',
+    lastCoinAd: '2027-01-02',
+    coinAds: 2,
+    entitlements: {'remove_ads'},
+    purchases: ['a', 'b'],
   );
 
   test('starts fresh without a save', () async {

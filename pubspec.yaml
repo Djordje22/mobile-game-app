@@ -1,7 +1,7 @@
 name: gluggle
 description: "Gluggle: a color sort puzzle game."
 publish_to: none
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.14.0
@@ -14,7 +14,9 @@ dependencies:
   audioplayers: ^6.8.1
   package_info_plus: ^10.2.2
   crypto: ^3.0.8
-
+  google_mobile_ads: ^9.3.0
+  in_app_purchase_android: ^0.5.5
+  in_app_purchase_platform_interface: ^1.4.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

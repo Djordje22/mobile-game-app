@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../config/app_config.dart';
@@ -42,7 +43,8 @@ abstract interface class UpdateBackend {
 
   /// The backend for this build, or null where updates do not apply.
   static UpdateBackend? forThisBuild() {
-    if (!Platform.isAndroid) return null;
+    // The preview build is a separate app, so no release can replace it.
+    if (!Platform.isAndroid || kProfileMode) return null;
     return switch (appFlavor) {
       'sideload' => GithubUpdateBackend(),
       'play' => PlayUpdateBackend(),

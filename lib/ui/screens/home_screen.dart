@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/branding.dart';
+import '../../config/monetization_config.dart';
 import '../../state/app_state.dart';
+import '../../store/products.dart';
 import '../strings.dart';
 import '../theme/palette.dart';
 import '../widgets/attract_board.dart';
 import '../widgets/chunky_button.dart';
 import '../widgets/common.dart';
 import '../widgets/daily_panel.dart';
+import '../widgets/store_widgets.dart';
 import '../widgets/update_panel.dart';
 import 'game_screen.dart';
 import 'settings_screen.dart';
@@ -25,12 +28,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late final AppLifecycleListener _lifecycle;
   bool _isDailyOpen = false;
+  bool _isNoAdsOpen = false;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => unawaited(AppScope.read(context).updates.onResume()),
+      onResume: () => AppScope.read(context).onResume(),
     );
   }
 
@@ -72,6 +76,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     _open(const GameScreen.daily());
                   },
                 ),
+              if (_isNoAdsOpen)
+                NoAdsPanel(onClose: () => setState(() => _isNoAdsOpen = false)),
               if (app.updates.shouldPrompt) UpdatePanel(updates: app.updates),
             ],
           ),
@@ -98,6 +104,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       label: Strings.updateNow,
                       isHighlighted: true,
                       onPressed: app.updates.showPrompt,
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  if (app.sellsNoAds) ...[
+                    ChunkyButton(
+                      color: AppColors.panel,
+                      edgeColor: const Color(0xFFB5C6F0),
+                      padding: const EdgeInsets.all(5),
+                      radius: 16,
+                      semanticLabel: Strings.product(StoreProduct.noAds),
+                      onPressed: () => setState(() => _isNoAdsOpen = true),
+                      child: const NoAdsIcon(size: 34),
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -168,6 +186,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+              if (MonetizationConfig.homeBanner && app.showsGameBanner)
+                app.ads.banner('home'),
             ],
           ),
         ),
