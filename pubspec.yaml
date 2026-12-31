@@ -1,7 +1,7 @@
 name: gluggle
 description: "Gluggle: a color sort puzzle game."
 publish_to: none
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.0
@@ -13,6 +13,7 @@ dependencies:
   shared_preferences: ^2.5.6
   audioplayers: ^6.8.1
   package_info_plus: ^10.2.2
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -22,6 +23,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # "sideload" updates itself from GitHub releases, "play" through Google Play.
+  default-flavor: sideload
   assets:
     - assets/audio/
     - assets/levels/
