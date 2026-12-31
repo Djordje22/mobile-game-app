@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../update/update_controller.dart';
-import '../strings.dart';
+import '../l10n.dart';
 import '../theme/palette.dart';
 import 'chunky_button.dart';
 import 'common.dart';
@@ -32,12 +32,12 @@ class UpdatePanel extends StatelessWidget {
               color: AppColors.primary,
             ),
             const SizedBox(height: 10),
-            const PanelTitle(Strings.updateTitle),
+            PanelTitle(context.l10n.updateTitle),
             const SizedBox(height: 4),
             PanelText(
               info == null
-                  ? Strings.updateBodyPlain
-                  : Strings.updateVersion(info.versionName),
+                  ? context.l10n.updateBodyPlain
+                  : context.l10n.updateVersion(info.versionName),
             ),
             if (info != null && info.notes.isNotEmpty) ...[
               const SizedBox(height: 14),
@@ -56,7 +56,7 @@ class UpdatePanel extends StatelessWidget {
             if (isBusy)
               _Progress(value: updates.progress)
             else ...[
-              if (_hint(phase) case final hint?) ...[
+              if (_hint(context.l10n, phase) case final hint?) ...[
                 PanelText(hint),
                 const SizedBox(height: 14),
               ],
@@ -65,18 +65,18 @@ class UpdatePanel extends StatelessWidget {
                 edgeColor: AppColors.mintDark,
                 onPressed: () => unawaited(updates.update()),
                 child: Text(switch (phase) {
-                  UpdatePhase.needsPermission => Strings.updatePermission,
-                  UpdatePhase.ready => Strings.updateInstall,
-                  UpdatePhase.failed => Strings.updateRetry,
-                  _ => Strings.updateNow,
+                  UpdatePhase.needsPermission => context.l10n.updatePermission,
+                  UpdatePhase.ready => context.l10n.updateInstall,
+                  UpdatePhase.failed => context.l10n.updateRetry,
+                  _ => context.l10n.updateNow,
                 }),
               ),
               if (!updates.isRequired)
                 TextButton(
                   onPressed: updates.dismiss,
-                  child: const Text(
-                    Strings.updateLater,
-                    style: TextStyle(fontSize: 17),
+                  child: Text(
+                    context.l10n.updateLater,
+                    style: const TextStyle(fontSize: 17),
                   ),
                 ),
             ],
@@ -86,11 +86,11 @@ class UpdatePanel extends StatelessWidget {
     },
   );
 
-  String? _hint(UpdatePhase phase) => switch (phase) {
-    UpdatePhase.needsPermission => Strings.updatePermissionHint,
-    UpdatePhase.failed => Strings.updateFailed,
-    UpdatePhase.ready => Strings.updateInstallHint,
-    _ when updates.isRequired => Strings.updateRequired,
+  String? _hint(AppLocalizations l10n, UpdatePhase phase) => switch (phase) {
+    UpdatePhase.needsPermission => l10n.updatePermissionHint,
+    UpdatePhase.failed => l10n.updateFailed,
+    UpdatePhase.ready => l10n.updateInstallHint,
+    _ when updates.isRequired => l10n.updateRequired,
     _ => null,
   };
 }
@@ -139,7 +139,7 @@ class _Progress extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 10),
-      PanelText('${Strings.updateDownloading} ${(value * 100).round()}%'),
+      PanelText('${context.l10n.updateDownloading} ${(value * 100).round()}%'),
       const SizedBox(height: 12),
     ],
   );

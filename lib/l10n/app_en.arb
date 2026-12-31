@@ -1,0 +1,214 @@
+{
+  "@@locale": "en",
+  "play": "Play",
+  "level": "Level {number}",
+  "@level": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "hard": "Hard",
+  "shop": "Shop",
+  "dailyChallenge": "Daily Challenge",
+  "dailyReady": "A new puzzle is ready",
+  "dailyDone": "Done for today. Come back tomorrow!",
+  "dailyIntro": "One new puzzle a day. Come back every day for bigger rewards.",
+  "day": "Day {number}",
+  "@day": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "streak": "{count, plural, one{{count} day in a row} other{{count} days in a row}}",
+  "@streak": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "undo": "Undo",
+  "restart": "Restart",
+  "addTube": "Tube",
+  "hint": "Hint",
+  "skip": "Skip",
+  "levelComplete": "Level complete!",
+  "dailyComplete": "Daily done!",
+  "firstWin": "First win today",
+  "next": "Next",
+  "home": "Home",
+  "moves": "{count, plural, one{{count} move} other{{count} moves}}",
+  "@moves": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "stuckTitle": "No way out!",
+  "stuckBody": "This position cannot be solved. Get an extra tube or step back.",
+  "extraTube": "Extra tube",
+  "undoMove": "Undo last move",
+  "restartLevel": "Restart level",
+  "skipLevel": "Skip level",
+  "noHint": "No solution from here. Try undo.",
+  "notEnoughTitle": "Not enough coins",
+  "notEnoughBody": "You need {price} coins. Win levels and play the Daily Challenge to earn more.",
+  "@notEnoughBody": {
+    "placeholders": {
+      "price": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "getCoins": "Get coins",
+  "ok": "OK",
+  "close": "Close",
+  "moreUndos": "{count} more undos",
+  "@moreUndos": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "undoBody": "Take back your last moves in this level.",
+  "tubeBody": "One more empty tube for this level.",
+  "hintBody": "See the best next move.",
+  "skipBody": "Go straight to the next level.",
+  "free": "Free",
+  "payCoins": "Pay {price} coins",
+  "@payCoins": {
+    "placeholders": {
+      "price": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "doubleCoins": "Double coins",
+  "noAdsTitle": "Play without ads",
+  "noAdsBody": "No banners and no ads between levels, forever. Videos you choose to watch for a reward stay.",
+  "notNow": "Not now",
+  "bestValue": "Best value",
+  "offerNoAds": "No banners or pop-up ads",
+  "offerTheme": "Aurora tubes and background",
+  "noAds": "No Ads",
+  "noAdsBundle": "No Ads bundle",
+  "coinCount": "{count, plural, one{{count} coin} other{{count} coins}}",
+  "@coinCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "coins": "Coins",
+  "watchForCoins": "Watch a video for free coins",
+  "leftToday": "{count} left today",
+  "@leftToday": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "inBundle": "In bundle",
+  "thanksNoAds": "Thank you! Ads are gone.",
+  "thanksBundle": "Thank you! Ads are gone, and you got {coins} coins and Aurora.",
+  "@thanksBundle": {
+    "placeholders": {
+      "coins": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "thanksCoins": "Thank you! You got {coins} coins.",
+  "@thanksCoins": {
+    "placeholders": {
+      "coins": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "purchasePending": "Your payment is still pending. You get your purchase as soon as it goes through.",
+  "purchaseFailed": "The purchase did not go through. Please try again later.",
+  "restorePurchases": "Restore purchases",
+  "restoreDone": "Your purchases are up to date",
+  "restoreFailed": "Google Play did not answer. Check your connection and try again.",
+  "privacyChoices": "Privacy choices",
+  "privacyPolicy": "Privacy policy",
+  "previewStore": "Preview version: purchases are simulated and free.",
+  "tubes": "Tubes",
+  "backgrounds": "Backgrounds",
+  "inUse": "In use",
+  "use": "Use",
+  "settings": "Settings",
+  "sound": "Sound",
+  "haptics": "Vibration",
+  "colorblind": "Color symbols",
+  "colorblindHint": "Shows a different symbol on each color",
+  "language": "Language",
+  "automatic": "Automatic",
+  "version": "Version {name}",
+  "@version": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialPick": "Tap a tube to pick it up",
+  "tutorialPour": "Now tap the tube to pour into",
+  "tutorialGoal": "Fill each tube with one color",
+  "tipUndo": "Made a mistake? Undo takes it back",
+  "tipHint": "Need help? Hint shows the next move",
+  "tipHard": "Hard level: more colors, more coins!",
+  "tipTube": "Out of space? Add an extra tube",
+  "tipHidden": "Pour off the top to see what is under ?",
+  "updateTitle": "New version!",
+  "updateVersion": "Version {name} is ready",
+  "@updateVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBodyPlain": "A new version of the game is ready.",
+  "updateNow": "Update",
+  "updateLater": "Later",
+  "updateDownloading": "Downloading…",
+  "updateInstall": "Install",
+  "updateInstallHint": "Android will ask you to confirm. Then open the game again. Your progress is safe.",
+  "updatePermission": "Open settings",
+  "updatePermissionHint": "Allow Gluggle to install updates, then come back here. You only do this once.",
+  "updateFailed": "The download did not work. Check your connection and try again.",
+  "updateRetry": "Try again",
+  "updateRequired": "This version is too old. Please update to keep playing.",
+  "checkUpdates": "Check for updates",
+  "checking": "Checking…",
+  "upToDate": "You have the newest version",
+  "skinClassic": "Classic",
+  "skinLab": "Lab",
+  "skinCandy": "Candy",
+  "skinRoyal": "Royal",
+  "skinSky": "Sky",
+  "skinPeach": "Peach",
+  "skinMint": "Mint",
+  "skinLavender": "Lavender",
+  "skinSea": "Deep sea",
+  "skinNight": "Night"
+}

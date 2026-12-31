@@ -31,6 +31,7 @@ class SaveData {
     this.sound = true,
     this.haptics = true,
     this.colorblind = false,
+    this.language = '',
     this.lastDaily = '',
     this.dailyStreak = 0,
     this.lastWin = '',
@@ -60,6 +61,9 @@ class SaveData {
   final bool sound;
   final bool haptics;
   final bool colorblind;
+
+  /// Code of the chosen language. Empty means the language of the phone.
+  final String language;
 
   /// Day of the last completed Daily Challenge.
   final String lastDaily;
@@ -110,6 +114,7 @@ class SaveData {
     bool? sound,
     bool? haptics,
     bool? colorblind,
+    String? language,
     String? lastDaily,
     int? dailyStreak,
     String? lastWin,
@@ -133,6 +138,7 @@ class SaveData {
     sound: sound ?? this.sound,
     haptics: haptics ?? this.haptics,
     colorblind: colorblind ?? this.colorblind,
+    language: language ?? this.language,
     lastDaily: lastDaily ?? this.lastDaily,
     dailyStreak: dailyStreak ?? this.dailyStreak,
     lastWin: lastWin ?? this.lastWin,
@@ -163,6 +169,7 @@ class SaveData {
     'sound': sound,
     'haptics': haptics,
     'colorblind': colorblind,
+    'language': language,
     'lastDaily': lastDaily,
     'dailyStreak': dailyStreak,
     'lastWin': lastWin,
@@ -221,6 +228,7 @@ class SaveData {
       sound: read('sound', defaults.sound),
       haptics: read('haptics', defaults.haptics),
       colorblind: read('colorblind', defaults.colorblind),
+      language: read('language', defaults.language),
       lastDaily: read('lastDaily', defaults.lastDaily),
       dailyStreak: count('dailyStreak', defaults.dailyStreak),
       lastWin: read('lastWin', defaults.lastWin),

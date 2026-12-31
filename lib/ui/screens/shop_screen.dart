@@ -9,7 +9,7 @@ import '../../state/app_state.dart';
 import '../../store/products.dart';
 import '../board/board_view.dart';
 import '../board/game_controller.dart';
-import '../strings.dart';
+import '../l10n.dart';
 import '../theme/palette.dart';
 import '../theme/skins.dart';
 import '../widgets/chunky_button.dart';
@@ -70,19 +70,24 @@ class _ShopScreenState extends State<ShopScreen> {
                           children: [
                             RoundIconButton(
                               icon: Icons.arrow_back_rounded,
-                              label: Strings.home,
+                              label: context.l10n.home,
                               onPressed: () => Navigator.of(context).pop(),
                             ),
                             const SizedBox(width: 16),
-                            const Expanded(
-                              child: Text(
-                                Strings.shop,
-                                style: TextStyle(
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  context.l10n.shop,
+                                  style: const TextStyle(
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 12),
                             CoinChip(coins: app.save.coins),
                           ],
                         ),
@@ -100,12 +105,12 @@ class _ShopScreenState extends State<ShopScreen> {
                                 ),
                               ),
                             ..._buildCoins(app),
-                            const _SectionTitle(Strings.tubes),
+                            _SectionTitle(context.l10n.tubes),
                             _SkinGrid(
                               skins: _visible(app, TubeStyle.all),
                               onUse: _use,
                             ),
-                            const _SectionTitle(Strings.backgrounds),
+                            _SectionTitle(context.l10n.backgrounds),
                             _SkinGrid(
                               skins: _visible(app, Backdrop.all),
                               onUse: _use,
@@ -151,7 +156,7 @@ class _ShopScreenState extends State<ShopScreen> {
     ];
     if (cards.isEmpty) return const [];
     return [
-      const _SectionTitle(Strings.coins),
+      _SectionTitle(context.l10n.coins),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         sliver: SliverGrid(
@@ -186,11 +191,11 @@ class NotEnoughCoinsPanel extends StatelessWidget {
       children: [
         const Center(child: CoinIcon(size: 56)),
         const SizedBox(height: 12),
-        const PanelTitle(Strings.notEnoughTitle),
+        PanelTitle(context.l10n.notEnoughTitle),
         const SizedBox(height: 6),
-        PanelText(Strings.notEnoughBody(price)),
+        PanelText(context.l10n.notEnoughBody(price)),
         const SizedBox(height: 20),
-        ChunkyButton(onPressed: onClose, child: const Text(Strings.ok)),
+        ChunkyButton(onPressed: onClose, child: Text(context.l10n.ok)),
       ],
     ),
   );
@@ -273,7 +278,7 @@ class _SkinCard extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  skin.name,
+                  context.l10n.skin(skin),
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
@@ -285,39 +290,50 @@ class _SkinCard extends StatelessWidget {
                   width: double.infinity,
                   child: ChunkyButton(
                     radius: 16,
-                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 7,
+                    ),
                     color: isOwned ? AppColors.mint : AppColors.primary,
                     edgeColor: isOwned
                         ? AppColors.mintDark
                         : AppColors.primaryDark,
                     semanticLabel: switch (skin) {
-                      _ when isSelected => '${skin.name}, ${Strings.inUse}',
-                      _ when isOwned => '${skin.name}, ${Strings.use}',
-                      Skin(product: _?) => '${skin.name}, ${Strings.inBundle}',
-                      _ => '${skin.name}, ${skin.price}',
+                      _ when isSelected =>
+                        '${context.l10n.skin(skin)}, ${context.l10n.inUse}',
+                      _ when isOwned =>
+                        '${context.l10n.skin(skin)}, ${context.l10n.use}',
+                      Skin(product: _?) =>
+                        '${context.l10n.skin(skin)}, ${context.l10n.inBundle}',
+                      _ => '${context.l10n.skin(skin)}, ${skin.price}',
                     },
                     onPressed: isSelected ? null : onUse,
-                    child: isOwned
-                        ? Text(
-                            isSelected ? Strings.inUse : Strings.use,
-                            style: const TextStyle(fontSize: 17),
-                          )
-                        : skin.product != null
-                        ? const Text(
-                            Strings.inBundle,
-                            style: TextStyle(fontSize: 17),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const CoinIcon(size: 20),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${skin.price}',
-                                style: const TextStyle(fontSize: 17),
-                              ),
-                            ],
-                          ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: isOwned
+                          ? Text(
+                              isSelected
+                                  ? context.l10n.inUse
+                                  : context.l10n.use,
+                              style: const TextStyle(fontSize: 17),
+                            )
+                          : skin.product != null
+                          ? Text(
+                              context.l10n.inBundle,
+                              style: const TextStyle(fontSize: 17),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const CoinIcon(size: 20),
+                                const SizedBox(width: 6),
+                                Text(
+                                  context.l10n.number(skin.price),
+                                  style: const TextStyle(fontSize: 17),
+                                ),
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ],

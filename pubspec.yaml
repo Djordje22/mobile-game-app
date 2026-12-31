@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  url_launcher: ^6.3.0
   material_ui: ^1.1.0
   shared_preferences: ^2.5.6
   audioplayers: ^6.8.1
@@ -25,6 +29,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
   # "sideload" updates itself from GitHub releases, "play" through Google Play.
   default-flavor: sideload
   assets:

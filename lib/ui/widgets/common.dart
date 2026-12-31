@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../config/economy.dart';
 import '../../state/app_state.dart';
+import '../l10n.dart';
 import '../theme/palette.dart';
 import '../theme/skins.dart';
 
@@ -114,30 +115,37 @@ class CoinChip extends StatelessWidget {
   final int coins;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
-    decoration: BoxDecoration(
-      color: AppColors.panel,
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const CoinIcon(),
-        const SizedBox(width: 7),
-        TweenAnimationBuilder<double>(
-          tween: Tween(end: coins.toDouble()),
-          duration: const Duration(milliseconds: 600),
-          builder: (context, value, _) => Text(
-            '${value.round()}',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink,
-            ),
-          ),
+  Widget build(BuildContext context) => ConstrainedBox(
+    // A fortune must not push the buttons off a small screen.
+    constraints: const BoxConstraints(maxWidth: 116),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
+        decoration: BoxDecoration(
+          color: AppColors.panel,
+          borderRadius: BorderRadius.circular(99),
         ),
-      ],
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CoinIcon(),
+            const SizedBox(width: 7),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: coins.toDouble()),
+              duration: const Duration(milliseconds: 600),
+              builder: (context, value, _) => Text(
+                context.l10n.number(value.round()),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

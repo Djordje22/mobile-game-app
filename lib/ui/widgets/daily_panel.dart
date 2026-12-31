@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../config/economy.dart';
 import '../../state/app_state.dart';
-import '../strings.dart';
+import '../l10n.dart';
 import '../theme/palette.dart';
 import 'chunky_button.dart';
 import 'common.dart';
@@ -24,12 +24,12 @@ class DailyPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelTitle(Strings.dailyChallenge),
+          PanelTitle(context.l10n.dailyChallenge),
           const SizedBox(height: 6),
           PanelText(
             app.dailyStreak > 0
-                ? Strings.streak(app.dailyStreak)
-                : Strings.dailyIntro,
+                ? context.l10n.streak(app.dailyStreak)
+                : context.l10n.dailyIntro,
           ),
           const SizedBox(height: 16),
           Flexible(
@@ -56,13 +56,16 @@ class DailyPanel extends StatelessWidget {
             edgeColor: AppColors.mintDark,
             onPressed: app.isDailyDone ? null : onPlay,
             child: Text(
-              app.isDailyDone ? Strings.dailyDone : Strings.play,
+              app.isDailyDone ? context.l10n.dailyDone : context.l10n.play,
               style: TextStyle(fontSize: app.isDailyDone ? 16 : 24),
             ),
           ),
           TextButton(
             onPressed: onClose,
-            child: const Text(Strings.close, style: TextStyle(fontSize: 17)),
+            child: Text(
+              context.l10n.close,
+              style: const TextStyle(fontSize: 17),
+            ),
           ),
         ],
       ),
@@ -99,7 +102,7 @@ class _Day extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          Strings.day(number),
+          context.l10n.day(number),
           style: const TextStyle(fontSize: 13, color: AppColors.inkSoft),
         ),
         const SizedBox(height: 4),

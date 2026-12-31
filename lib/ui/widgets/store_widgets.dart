@@ -7,7 +7,7 @@ import '../../services/audio_service.dart';
 import '../../state/app_state.dart';
 import '../../store/products.dart';
 import '../../store/store_controller.dart';
-import '../strings.dart';
+import '../l10n.dart';
 import '../theme/palette.dart';
 import 'chunky_button.dart';
 import 'common.dart';
@@ -30,11 +30,11 @@ Future<bool> buyProduct(BuildContext context, StoreProduct product) async {
   if (!context.mounted) return outcome == PurchaseOutcome.completed;
   switch (outcome) {
     case PurchaseOutcome.completed:
-      showMessage(context, Strings.purchaseDone(product));
+      showMessage(context, context.l10n.purchaseDone(product));
     case PurchaseOutcome.pending:
-      showMessage(context, Strings.purchasePending);
+      showMessage(context, context.l10n.purchasePending);
     case PurchaseOutcome.failed:
-      showMessage(context, Strings.purchaseFailed);
+      showMessage(context, context.l10n.purchaseFailed);
     case PurchaseOutcome.canceled:
       break;
   }
@@ -67,7 +67,7 @@ class NoAdsIcon extends StatelessWidget {
       children: [
         ExcludeSemantics(
           child: Text(
-            Strings.ads,
+            'ADS',
             textScaler: TextScaler.noScaling,
             style: TextStyle(
               color: AppColors.ink,
@@ -117,7 +117,7 @@ class BuyButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       color: color,
       edgeColor: edgeColor,
-      semanticLabel: '${Strings.product(product)}, $price',
+      semanticLabel: '${context.l10n.product(product)}, $price',
       onPressed: app.store.isBuying ? null : () => unawaited(_buy(context)),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -168,11 +168,11 @@ class NoAdsOffers extends StatelessWidget {
             product: StoreProduct.noAdsBundle,
             color: const Color(0xFFFFF1CC),
             onBought: onBought,
-            pill: Strings.bestValue,
-            details: const [
-              Strings.offerNoAds,
-              Strings.offerCoins,
-              Strings.offerTheme,
+            pill: context.l10n.bestValue,
+            details: [
+              context.l10n.offerNoAds,
+              context.l10n.coinCount(StoreProduct.noAdsBundle.coins),
+              context.l10n.offerTheme,
             ],
           ),
         const SizedBox(height: 12),
@@ -180,7 +180,7 @@ class NoAdsOffers extends StatelessWidget {
           product: StoreProduct.noAds,
           color: const Color(0xFFEAF0FF),
           onBought: onBought,
-          details: const [Strings.offerNoAds],
+          details: [context.l10n.offerNoAds],
         ),
       ],
     );
@@ -210,45 +210,71 @@ class _OfferCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: Colors.white, width: 3),
     ),
-    child: Row(
-      children: [
-        const NoAdsIcon(),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final buy = BuyButton(product: product, onBought: onBought);
+        // Small phones have no room for text between the icon and the price.
+        if (constraints.maxWidth < 300) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (pill case final pill?) ...[
-                _Pill(pill),
-                const SizedBox(height: 4),
-              ],
-              Text(
-                Strings.product(product),
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 19,
-                  height: 1.15,
-                  fontWeight: FontWeight.w600,
-                ),
+              Row(
+                children: [
+                  const NoAdsIcon(),
+                  const SizedBox(width: 12),
+                  Expanded(child: _title(context)),
+                ],
               ),
-              for (final line in details)
-                Text(
-                  line,
-                  style: const TextStyle(
-                    color: AppColors.inkSoft,
-                    fontSize: 14,
-                  ),
-                ),
+              const SizedBox(height: 6),
+              _details(),
+              const SizedBox(height: 8),
+              buy,
             ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 92,
-          child: BuyButton(product: product, onBought: onBought),
-        ),
-      ],
+          );
+        }
+        return Row(
+          children: [
+            const NoAdsIcon(),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [_title(context), _details()],
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(width: 92, child: buy),
+          ],
+        );
+      },
     ),
+  );
+
+  Widget _title(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (pill case final pill?) ...[_Pill(pill), const SizedBox(height: 4)],
+      Text(
+        context.l10n.product(product),
+        style: const TextStyle(
+          color: AppColors.ink,
+          fontSize: 19,
+          height: 1.15,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ],
+  );
+
+  Widget _details() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final line in details)
+        Text(
+          line,
+          style: const TextStyle(color: AppColors.inkSoft, fontSize: 14),
+        ),
+    ],
   );
 }
 
@@ -281,22 +307,22 @@ class FreeCoinsCard extends StatelessWidget {
     final app = AppScope.of(context);
     return _CoinCard(
       coins: Economy.coinsPerAd,
-      pill: Strings.leftToday(app.coinAdsLeft),
+      pill: context.l10n.leftToday(app.coinAdsLeft),
       iconSize: 34,
       button: ChunkyButton(
         radius: 16,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        semanticLabel: Strings.watchForCoins,
+        semanticLabel: context.l10n.watchForCoins,
         onPressed: app.canWatchForCoins
             ? () => unawaited(_watch(context))
             : null,
-        child: const FittedBox(
+        child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(
             children: [
-              AdIcon(size: 22),
-              SizedBox(width: 6),
-              Text(Strings.free, style: TextStyle(fontSize: 19)),
+              const AdIcon(size: 22),
+              const SizedBox(width: 6),
+              Text(context.l10n.free, style: const TextStyle(fontSize: 19)),
             ],
           ),
         ),
@@ -336,7 +362,7 @@ class _CoinCard extends StatelessWidget {
         ),
         FittedBox(
           child: Text(
-            Strings.number(coins),
+            context.l10n.number(coins),
             style: const TextStyle(
               color: AppColors.ink,
               fontSize: 21,
@@ -364,16 +390,19 @@ class NoAdsPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelTitle(Strings.noAdsTitle),
+          PanelTitle(context.l10n.noAdsTitle),
           const SizedBox(height: 6),
-          const PanelText(Strings.noAdsBody),
+          PanelText(context.l10n.noAdsBody),
           const SizedBox(height: 18),
           NoAdsOffers(onBought: onClose),
           const PreviewNotice(),
           const SizedBox(height: 8),
           TextButton(
             onPressed: onClose,
-            child: const Text(Strings.notNow, style: TextStyle(fontSize: 17)),
+            child: Text(
+              context.l10n.notNow,
+              style: const TextStyle(fontSize: 17),
+            ),
           ),
         ],
       ),
@@ -388,12 +417,12 @@ class PreviewNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!AppScope.of(context).store.isPreview) return const SizedBox.shrink();
-    return const Padding(
-      padding: EdgeInsets.only(top: 12),
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
       child: Text(
-        Strings.previewStore,
+        context.l10n.previewStore,
         textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.accentDark, fontSize: 14),
+        style: const TextStyle(color: AppColors.accentDark, fontSize: 14),
       ),
     );
   }
@@ -437,14 +466,14 @@ class BoosterPanel extends StatelessWidget {
           const SizedBox(height: 6),
           PanelTitle(
             hasAd || canPay
-                ? Strings.boosterTitle(booster)
-                : Strings.notEnoughTitle,
+                ? context.l10n.boosterTitle(booster)
+                : context.l10n.notEnoughTitle,
           ),
           const SizedBox(height: 6),
           PanelText(
             hasAd || canPay
-                ? Strings.boosterBody(booster)
-                : Strings.notEnoughBody(price),
+                ? context.l10n.boosterBody(booster)
+                : context.l10n.notEnoughBody(price),
           ),
           const SizedBox(height: 20),
           if (hasAd) ...[
@@ -452,12 +481,12 @@ class BoosterPanel extends StatelessWidget {
               color: AppColors.mint,
               edgeColor: AppColors.mintDark,
               onPressed: onWatch,
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AdIcon(),
-                  SizedBox(width: 10),
-                  Flexible(child: FittedBox(child: Text(Strings.watchFree))),
+                  const AdIcon(),
+                  const SizedBox(width: 10),
+                  Flexible(child: FittedBox(child: Text(context.l10n.free))),
                 ],
               ),
             ),
@@ -465,7 +494,7 @@ class BoosterPanel extends StatelessWidget {
           ],
           if (canPay) ...[
             ChunkyButton(
-              semanticLabel: Strings.payCoins(price),
+              semanticLabel: context.l10n.payCoins(price),
               onPressed: onPay,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -482,13 +511,16 @@ class BoosterPanel extends StatelessWidget {
               color: AppColors.gold,
               edgeColor: AppColors.goldDark,
               onPressed: onShop,
-              child: const Text(Strings.getCoins),
+              child: Text(context.l10n.getCoins),
             ),
             const SizedBox(height: 10),
           ],
           TextButton(
             onPressed: onClose,
-            child: const Text(Strings.close, style: TextStyle(fontSize: 17)),
+            child: Text(
+              context.l10n.close,
+              style: const TextStyle(fontSize: 17),
+            ),
           ),
         ],
       ),

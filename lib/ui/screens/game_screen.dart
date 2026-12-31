@@ -9,7 +9,7 @@ import '../../services/audio_service.dart';
 import '../../state/app_state.dart';
 import '../board/board_view.dart';
 import '../board/game_controller.dart';
-import '../strings.dart';
+import '../l10n.dart';
 import '../theme/palette.dart';
 import '../widgets/chunky_button.dart';
 import '../widgets/common.dart';
@@ -129,12 +129,12 @@ class _GameScreenState extends State<GameScreen> {
 
   /// A tip the player has not seen yet, for a level that introduces something.
   String? _tipFor(Level level) {
-    const tips = {
-      4: ('undo', Strings.tipUndo),
-      5: ('hard', Strings.tipHard),
-      6: ('hint', Strings.tipHint),
-      7: ('tube', Strings.tipTube),
-      DifficultyCurve.firstHiddenLevel: ('hidden', Strings.tipHidden),
+    final tips = {
+      4: ('undo', context.l10n.tipUndo),
+      5: ('hard', context.l10n.tipHard),
+      6: ('hint', context.l10n.tipHint),
+      7: ('tube', context.l10n.tipTube),
+      DifficultyCurve.firstHiddenLevel: ('hidden', context.l10n.tipHidden),
     };
     if (level.kind == LevelKind.daily) return null;
     final tip = tips[level.number];
@@ -230,7 +230,7 @@ class _GameScreenState extends State<GameScreen> {
       case HintResult.shown:
         _pay(Booster.hint);
       case HintResult.noSolution:
-        showMessage(context, Strings.noHint);
+        showMessage(context, context.l10n.noHint);
       case HintResult.ignored:
         break;
     }
@@ -449,8 +449,8 @@ class _Header extends StatelessWidget {
     final level = this.level;
     final title = switch (level) {
       null => '',
-      Level(kind: LevelKind.daily) => Strings.dailyChallenge,
-      Level(:final number) => Strings.level(number),
+      Level(kind: LevelKind.daily) => context.l10n.dailyChallenge,
+      Level(:final number) => context.l10n.level(number),
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
@@ -458,7 +458,7 @@ class _Header extends StatelessWidget {
         children: [
           RoundIconButton(
             icon: Icons.home_rounded,
-            label: Strings.home,
+            label: context.l10n.home,
             onPressed: onHome,
           ),
           const SizedBox(width: 10),
@@ -486,9 +486,9 @@ class _Header extends StatelessWidget {
                         color: AppColors.accent,
                         borderRadius: BorderRadius.circular(99),
                       ),
-                      child: const Text(
-                        Strings.hard,
-                        style: TextStyle(
+                      child: Text(
+                        context.l10n.hard,
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -505,7 +505,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 10),
           RoundIconButton(
             icon: Icons.settings_rounded,
-            label: Strings.settings,
+            label: context.l10n.settings,
             onPressed: onSettings,
           ),
         ],
@@ -530,9 +530,9 @@ class _Tip extends StatelessWidget {
     final text = switch (controller) {
       _ when !isTutorial => controller.moves == 0 ? tip! : '',
       _ when !controller.isGuided || controller.moves > 1 =>
-        Strings.tutorialGoal,
-      GameController(selected: null) => Strings.tutorialPick,
-      _ => Strings.tutorialPour,
+        context.l10n.tutorialGoal,
+      GameController(selected: null) => context.l10n.tutorialPick,
+      _ => context.l10n.tutorialPour,
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -581,7 +581,7 @@ class _BoosterBar extends StatelessWidget {
         children: [
           _BoosterButton(
             icon: Icons.undo_rounded,
-            label: Strings.undo,
+            label: context.l10n.undo,
             badge: controller.undosLeft > 0
                 ? _CountBadge(controller.undosLeft)
                 : const _PriceBadge(Booster.undo),
@@ -589,14 +589,14 @@ class _BoosterBar extends StatelessWidget {
           ),
           _BoosterButton(
             icon: Icons.refresh_rounded,
-            label: Strings.restart,
+            label: context.l10n.restart,
             onPressed: controller.moves > 0 && !controller.isWon
                 ? onRestart
                 : null,
           ),
           _BoosterButton(
             icon: boosterIcon(Booster.tube),
-            label: Strings.addTube,
+            label: context.l10n.addTube,
             color: AppColors.mint,
             edgeColor: AppColors.mintDark,
             badge: controller.canAddTube
@@ -606,7 +606,7 @@ class _BoosterBar extends StatelessWidget {
           ),
           _BoosterButton(
             icon: boosterIcon(Booster.hint),
-            label: Strings.hint,
+            label: context.l10n.hint,
             color: AppColors.gold,
             edgeColor: AppColors.goldDark,
             badge: const _PriceBadge(Booster.hint),
@@ -615,7 +615,7 @@ class _BoosterBar extends StatelessWidget {
           if (canSkip)
             _BoosterButton(
               icon: boosterIcon(Booster.skip),
-              label: Strings.skip,
+              label: context.l10n.skip,
               color: AppColors.accent,
               edgeColor: AppColors.accentDark,
               badge: const _PriceBadge(Booster.skip),
@@ -663,8 +663,13 @@ class _BoosterButton extends StatelessWidget {
               child: Column(
                 children: [
                   Icon(icon, size: 28),
-                  FittedBox(
-                    child: Text(label, style: const TextStyle(fontSize: 14)),
+                  Container(
+                    height: 19,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label, style: const TextStyle(fontSize: 14)),
+                    ),
                   ),
                 ],
               ),
@@ -780,13 +785,13 @@ class _StuckPanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelTitle(Strings.stuckTitle),
+        PanelTitle(context.l10n.stuckTitle),
         const SizedBox(height: 8),
-        const PanelText(Strings.stuckBody),
+        PanelText(context.l10n.stuckBody),
         const SizedBox(height: 20),
         if (controller.canAddTube) ...[
           _PaidButton(
-            text: Strings.getTube,
+            text: context.l10n.extraTube,
             badge: const _PriceBadge(Booster.tube),
             color: AppColors.mint,
             edgeColor: AppColors.mintDark,
@@ -796,7 +801,7 @@ class _StuckPanel extends StatelessWidget {
         ],
         if (controller.canUndo) ...[
           _PaidButton(
-            text: Strings.undoMove,
+            text: context.l10n.undoMove,
             badge: controller.undosLeft > 0
                 ? _CountBadge(controller.undosLeft)
                 : const _PriceBadge(Booster.undo),
@@ -806,7 +811,7 @@ class _StuckPanel extends StatelessWidget {
         ],
         if (canSkip) ...[
           _PaidButton(
-            text: Strings.skipLevel,
+            text: context.l10n.skipLevel,
             badge: const _PriceBadge(Booster.skip),
             color: AppColors.accent,
             edgeColor: AppColors.accentDark,
@@ -814,19 +819,22 @@ class _StuckPanel extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        Wrap(
+          alignment: WrapAlignment.spaceEvenly,
           children: [
             TextButton(
               onPressed: onRestart,
-              child: const Text(
-                Strings.restartLevel,
-                style: TextStyle(fontSize: 17),
+              child: Text(
+                context.l10n.restartLevel,
+                style: const TextStyle(fontSize: 17),
               ),
             ),
             TextButton(
               onPressed: onClose,
-              child: const Text(Strings.close, style: TextStyle(fontSize: 17)),
+              child: Text(
+                context.l10n.close,
+                style: const TextStyle(fontSize: 17),
+              ),
             ),
           ],
         ),
@@ -893,10 +901,12 @@ class _WinPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            isDaily ? Strings.dailyComplete : Strings.levelComplete,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              isDaily ? context.l10n.dailyComplete : context.l10n.levelComplete,
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600),
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -907,7 +917,7 @@ class _WinPanel extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            Strings.moves(moves),
+            context.l10n.moves(moves),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 17, color: AppColors.inkSoft),
           ),
@@ -927,7 +937,12 @@ class _WinPanel extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Flexible(child: PanelText(Strings.firstWin)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PanelText(context.l10n.firstWin),
+                  ),
+                ),
                 const SizedBox(width: 8),
                 RewardLabel.coins(reward.firstWinBonus, size: 20),
               ],
@@ -938,7 +953,7 @@ class _WinPanel extends StatelessWidget {
             ChunkyButton(
               color: AppColors.gold,
               edgeColor: AppColors.goldDark,
-              semanticLabel: Strings.doubleCoins,
+              semanticLabel: context.l10n.doubleCoins,
               onPressed: onDouble,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -958,7 +973,7 @@ class _WinPanel extends StatelessWidget {
             edgeColor: AppColors.mintDark,
             onPressed: onNext,
             child: Text(
-              isDaily ? Strings.home : Strings.next,
+              isDaily ? context.l10n.home : context.l10n.next,
               style: const TextStyle(fontSize: 26),
             ),
           ),

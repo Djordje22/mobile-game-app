@@ -182,7 +182,7 @@ $19.99 and more.
 
 ## Phase 7: Localization
 
-- [ ] `flutter_localizations` with ARB files: English (default), German, French, Spanish, Portuguese (BR), Italian, Turkish, Indonesian, Serbian (Latin)
+- [x] `flutter_localizations` with ARB files: English (default), German, French, Spanish, Portuguese (BR), Italian, Turkish, Indonesian, Serbian (Latin)
 - [ ] Localized store listing texts
 
 ## Phase 8: Release, tag `v1.0.0`

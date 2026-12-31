@@ -456,6 +456,9 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
   void setHaptics(bool value) => _update(_save.copyWith(haptics: value));
   void setColorblind(bool value) => _update(_save.copyWith(colorblind: value));
 
+  /// An empty [code] follows the language of the phone.
+  void setLanguage(String code) => _update(_save.copyWith(language: code));
+
   /// Completes when the change is stored on the device.
   Future<void> _update(SaveData next) {
     _save = next;

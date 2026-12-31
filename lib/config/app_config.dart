@@ -15,4 +15,8 @@ abstract final class AppConfig {
         'https://raw.githubusercontent.com/Djordje22/mobile-game-app/main/'
         'release/latest.json',
   );
+
+  /// The developer website. Google Play and AdMob look for `app-ads.txt` there.
+  static const String website = 'https://djordje22.github.io';
+  static const String privacyPolicy = '$website/gluggle/privacy.html';
 }

@@ -48,6 +48,8 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     return Semantics(
+      // Otherwise lists merge the button with the text next to it.
+      container: true,
       button: true,
       enabled: enabled,
       label: widget.semanticLabel,

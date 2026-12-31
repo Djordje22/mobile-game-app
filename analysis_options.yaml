@@ -9,6 +9,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # Generated from the ARB files next to it.
+    - lib/l10n/**
 
 linter:
   rules:
