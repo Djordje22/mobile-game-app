@@ -2,6 +2,40 @@
 
 Newest entry first.
 
+## 2026-12-31: v0.2.0, in-app updates and Phase 3
+
+**Done**
+
+- The game updates itself: prompt on Home, download, verification, Android's
+  installer, progress kept. Checked from start to finish on the API 36
+  emulator with a local server (0.2.0 to 0.2.1).
+- Permanent signing key and two flavors, `sideload` and `play`.
+- `tool/release.sh` publishes a version and offers it to installed copies.
+- Phase 3: coin prices, boosters, Skip, daily streak, shop with 5 tube styles
+  and 6 backgrounds, tutorial, tips, review prompt.
+
+**Decisions**
+
+- The updater opens Android's own installer instead of installing in the
+  background. Android 14+ does not let an app restart itself after a
+  background install, while the installer offers an "Open" button. The player
+  taps "Update" and "Open". Android does not allow skipping that confirmation.
+- The review prompt and Play updates are small Kotlin files in the `play`
+  flavor. The `in_app_review` plugin still applies the deprecated Kotlin
+  Gradle plugin.
+- Glass is dark on dark backgrounds. With pale glass, the gray liquid was
+  nearly invisible there. `test/ui/skins_test.dart` checks every combination.
+
+**Open issues**
+
+- v0.1.0 has another signature, so it must be uninstalled first. This happens
+  only once, and its progress is lost.
+- Not tested on a real phone yet: smoothness, sound, vibration, and the
+  installer screens of phone makers such as Samsung and Xiaomi.
+- Leaving a level loses the moves made in it.
+
+**Next:** Phase 4, ads.
+
 ## 2026-12-31: v0.1.0, first playable version
 
 **Done**

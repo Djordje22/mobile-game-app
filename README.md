@@ -26,13 +26,33 @@ flutter test                 # unit, widget and level pack tests
 flutter build apk --release
 ```
 
+There are two Android flavors. `sideload` is the default and updates itself
+from GitHub releases. `play` is for Google Play and uses Play's in-app updates:
+`flutter build appbundle --release --flavor play`.
+
 | Path | Contents |
 |---|---|
 | `lib/game/` | Rules, solver, generator, difficulty curve. Pure Dart. |
 | `lib/ui/board/` | Board rendering, pour animation, input |
-| `lib/ui/screens/` | Home, game, settings |
+| `lib/ui/screens/` | Home, game, shop, settings |
+| `lib/update/` | In-app updates |
+| `lib/config/economy.dart` | Coins, prices and rewards |
 | `tool/generate_levels.dart` | Regenerates `assets/levels/levels.json` |
 | `tool/synth_sounds.py` | Regenerates `assets/audio/` |
+
+## Releasing
+
+1. Raise `version:` in `pubspec.yaml`, both the name and the number after `+`.
+2. Commit, then run the script with notes for the players:
+
+   ```sh
+   tool/release.sh "New levels" "Fixed the sound on some phones"
+   ```
+
+It runs all checks, publishes a signed APK and updates `release/latest.json`.
+Installed copies read that file and offer the new version. It needs
+`android/key.properties` with the permanent signing key. Android refuses
+updates that are signed with any other key.
 
 ## Configuration
 

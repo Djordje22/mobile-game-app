@@ -20,6 +20,9 @@ continuous improvement.
 - Run the app on an emulator or device when one is available and check it.
 - Use the latest stable packages and read their current docs on pub.dev.
 - Update this file and PROGRESS.md as part of the work.
+- Deliver every new version through the in-app updater: raise `version:` in
+  `pubspec.yaml` and run `tool/release.sh "note" ...`. The owner asked for this,
+  so that nobody has to download the APK again.
 - When all phases are done, continue with the backlog, highest revenue or
   retention impact first.
 
@@ -36,6 +39,9 @@ continuous improvement.
 | Repo | Public, `mobile-game-app`. The owner asked for builds there, so ask before renaming it. |
 | Orientation | Portrait only. Phones first, tablets must look fine. |
 | SDK levels | `targetSdk 36`. `minSdk` is what the plugins need (Flutter 3.50 defaults to 24). Must support 16 KB memory pages. |
+| Updates | Two Android flavors. `sideload` (default) updates itself from GitHub releases. `play` uses Google Play in-app updates, because Google Play forbids apps that update themselves another way. |
+| Update manifest | `release/latest.json` on `main`. Every sideloaded copy reads it from `raw.githubusercontent.com/Djordje22/mobile-game-app`, so **do not rename the repo, make it private, or move the file**. |
+| Signing | One permanent key for all builds since v0.2.0, stored outside the repo on the owner's Mac (`android/key.properties` points to it). If it is lost, installed copies can never be updated. At the Play launch, upload this same key as the app signing key, so that sideloaded copies can move to the Play version without losing progress. |
 
 ## Phase 0: Setup
 
@@ -80,7 +86,7 @@ continuous improvement.
 
 - [x] Screens: Home (Play with current level, Daily Challenge, Settings), Game, Level Complete
 - [x] Native splash color (final artwork in Phase 8)
-- [ ] Shop and Remove Ads buttons appear on Home together with Phases 3 to 5, so no button is dead.
+- [ ] Remove Ads button on Home, together with Phase 5, so that no button is dead. The Shop button arrived with Phase 3.
 - [x] Tube layout in 1–3 rows by count and screen size
 - [x] Input: tap to lift, tap target to pour, tap again or empty space to deselect, shake and light haptic on an illegal target
 - [x] Pour animation: tube flies over, tilts, stream draws, levels drain and rise smoothly at about 60 fps. The next tap can be queued during it.
@@ -91,7 +97,7 @@ continuous improvement.
 - [x] Haptics and low-latency pooled sounds: pour with random pitch, tube complete, win, tap, invalid. CC0 or synthesized, recorded in CREDITS.md.
 - [x] Visual style: bright, glossy liquids, soft gradients, rounded tubes, 14+ clearly distinct colors, original art only
 - [x] Persistence as JSON in `shared_preferences`, versioned and with a backup copy: level, best results, coins, settings, last daily
-- [ ] Add boosters, themes, streak, ad counters and entitlements to the save as their phases land
+- [ ] Add ad counters and entitlements to the save as their phases land (boosters, skins and streak are in)
 - [x] Settings: sound, haptics, colorblind, version
 - [ ] Settings still to come with their features: music, language, privacy options, restore purchases, privacy policy
 - [x] Verify: a widget test plays levels 1 to 60 in a row, progress survives an app update on the emulator, no crashes
@@ -99,15 +105,25 @@ continuous improvement.
 - [x] APK on a GitHub pre-release tagged `v0.1.0`. It is a release-mode build signed with the debug key, because debug mode stutters. CI builds the debug APK.
 - [x] Tell the owner in Serbian how to install it
 
-## Phase 3: Economy and retention
+## Phase 3: Economy and retention, tag `v0.2.0`
 
-- [ ] Coins: +10 per level, more on Hard, first win of the day bonus
-- [ ] Boosters for coins or a rewarded ad: Undo (5 free per level), +1 Tube (once per level), Hint, Skip Level (after 3 restarts of the same level)
-- [ ] Daily Challenge streak rewards, escalating over days 1–7
-- [ ] Shop with tube styles and backgrounds for coins, 1–2 premium themes only through IAP
-- [ ] Interactive 3-step tutorial on level 1, tips when a booster first appears
-- [ ] `in_app_review` once after a satisfying win (for example level 15), never after a loss
+All numbers are in `lib/config/economy.dart`.
+
+- [x] Coins: +10 per level, 25 on Hard, +20 for the first win of the day
+- [x] Boosters for coins: Undo (5 free per level), +1 Tube (once per level), Hint, Skip Level (after 3 restarts of the same level). Rewarded ads for them come in Phase 4.
+- [x] Daily Challenge streak rewards, escalating over days 1–7
+- [x] Shop with tube styles and backgrounds for coins. Premium themes come with Phase 5.
+- [x] Interactive tutorial on level 1, tips when a booster first appears
+- [x] Review prompt once after the win on level 15, never after a loss. Only in the `play` flavor, and only testable on a Play track.
 - [ ] Optional daily reminder notification, flag off by default, polite `POST_NOTIFICATIONS` request
+
+### In-app updates (requested by the owner)
+
+- [x] Check on start and on return to the app, prompt on Home, button in Settings
+- [x] Download with progress, verify size and SHA-256, hand over to the Android installer, keep progress
+- [x] `minVersionCode` in the manifest forces an update when an old version must go
+- [x] `tool/release.sh` checks, builds, publishes and then offers the version
+- [ ] Test the `play` flavor's update flow on a Play testing track (needs Phase 8)
 
 ## Phase 4: Ads
 
@@ -159,14 +175,16 @@ The game is not aimed at children. Target audience in Play Console is 13+.
 - [ ] Final name confirmed. Store title at most 30 characters.
 - [x] Original vector icon, adaptive icon. Source SVG in `design/`, sizes from `tool/generate_icons.sh`.
 - [ ] Splash artwork, themed (monochrome) icon
-- [ ] Upload keystore, gitignored `android/key.properties`, Play App Signing. Remind the owner to back up the keystore.
+- [x] Permanent signing key, gitignored `android/key.properties`
+- [ ] **Owner:** back up the signing key folder outside this Mac
+- [ ] Play App Signing with the same key (see Decisions). Build with `--flavor play`.
 - [ ] R8 config, obfuscated release AAB with split debug info, Crashlytics symbols
 - [ ] Verify target SDK 36 and 16 KB page compatibility
 - [ ] Developer site in `Djordje22.github.io` (does not exist yet): `/app-ads.txt`, `/gluggle/privacy.html`, `/gluggle/`. **Owner:** AdMob publisher ID.
 - [ ] `docs/STORE_LISTING.md`: title, short (80) and full (4,000) descriptions, localized versions, feature graphic 1024x500, at least 6 real screenshots with captions
 - [ ] `docs/PLAY_CONSOLE.md`: content rating, 13+ audience, contains ads, advertising ID, Data safety answers, category, closed testing (12+ testers for 14 continuous days, recruit 15+), pre-launch report
 - [ ] `docs/MANUAL_STEPS.md`: ordered owner checklist with the exact values to send back
-- [ ] Draft GitHub release with the AAB and a signed APK, noting that the APK cannot update over the Play version
+- [ ] GitHub release with the AAB and a signed APK. Check that a sideloaded copy updates to the Play version.
 
 ## Backlog, highest impact first
 
