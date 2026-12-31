@@ -1,0 +1,66 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gluggle/data/save_data.dart';
+import 'package:gluggle/data/save_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
+  const sample = SaveData(
+    level: 42,
+    coins: 310,
+    results: {1: LevelResult(moves: 4, stars: 3)},
+    sound: false,
+    colorblind: true,
+    lastDaily: '2027-01-02',
+  );
+
+  test('starts fresh without a save', () async {
+    final data = await PreferencesSaveStore().load();
+    expect(data.level, 1);
+    expect(data.coins, 0);
+  });
+
+  test('a save survives a restart', () async {
+    await PreferencesSaveStore().save(sample);
+    final data = await PreferencesSaveStore().load();
+    expect(data.toJson(), sample.toJson());
+  });
+
+  test('falls back to the backup when the save is damaged', () async {
+    final store = PreferencesSaveStore();
+    await store.save(sample);
+    await store.save(sample.copyWith(level: 43));
+    await SharedPreferencesAsync().setString('save', '{"level": 4');
+    final data = await PreferencesSaveStore().load();
+    expect(data.level, 42);
+  });
+
+  test('the newest of several quick saves wins', () async {
+    final store = PreferencesSaveStore();
+    await Future.wait([
+      for (var i = 1; i <= 20; i++) store.save(sample.copyWith(level: i)),
+    ]);
+    expect((await PreferencesSaveStore().load()).level, 20);
+  });
+
+  test('bad or missing fields fall back to defaults', () {
+    final data = SaveData.fromJson(
+      jsonDecode(
+        '{"level": "x", "coins": -5, "results": {"a": [1, 2], "3": [7], '
+        '"4": [9, 2]}, "fromTheFuture": 1}',
+      ) as Map<String, Object?>,
+    );
+    expect(data.level, 1);
+    expect(data.coins, 0);
+    expect(data.results.keys, [4]);
+    expect(data.sound, isTrue);
+  });
+}
