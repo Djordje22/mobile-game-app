@@ -33,6 +33,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dailyDone => 'Für heute geschafft. Bis morgen!';
 
   @override
+  String get dailyReminder => 'Tägliche Erinnerung';
+
+  @override
+  String get dailyReminderHint =>
+      'Abends, wenn das Rätsel des Tages noch wartet';
+
+  @override
+  String get keepStreak => 'Löse das heutige Rätsel, um deine Serie zu halten';
+
+  @override
+  String get allowNotifications =>
+      'Erlaube Mitteilungen für Gluggle in den Einstellungen deines Handys';
+
+  @override
   String get dailyIntro =>
       'Jeden Tag ein neues Rätsel. Komm täglich wieder für größere Belohnungen.';
 

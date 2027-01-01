@@ -22,12 +22,14 @@ import '../game/saved_game.dart';
 import '../services/analytics.dart';
 import '../services/audio_service.dart';
 import '../services/haptics_service.dart';
+import '../services/reminder_service.dart';
 import '../services/review_service.dart';
 import '../store/billing_backend.dart';
 import '../store/play_billing.dart';
 import '../store/preview_billing.dart';
 import '../store/products.dart';
 import '../store/store_controller.dart';
+import '../ui/l10n.dart';
 import '../ui/theme/skins.dart';
 import '../update/update_backend.dart';
 import '../update/update_controller.dart';
@@ -68,6 +70,7 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
     UpdateController? updates,
     AdService? ads,
     BillingBackend? billing,
+    this._reminders,
     this.analytics = const Analytics(),
     this.review = const ReviewService(),
     DateTime Function()? clock,
@@ -112,6 +115,7 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
       ),
       ads: Platform.isAndroid && AdConfig.isEnabled ? AdMobAdService() : null,
       billing: _billingForThisBuild(),
+      reminders: ReminderBackend.forThisDevice(),
     );
     unawaited(store.save(state.save));
     return state;
@@ -130,12 +134,14 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
     unawaited(updates.check());
     unawaited(store.start());
     unawaited(ads.start());
+    unawaited(_refreshReminder());
   }
 
   /// Call when the player comes back to the game.
   void onResume() {
     unawaited(updates.onResume());
     unawaited(store.onResume());
+    unawaited(_refreshReminder());
     if (!isAdFree && _adPolicy.allowsAppOpen && ads.isAppOpenReady) {
       unawaited(ads.showAppOpen());
     }
@@ -151,6 +157,7 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
   final UpdateController updates;
   final String versionName;
   final SaveStore _store;
+  final ReminderBackend? _reminders;
   final DateTime Function() _clock;
   final AdPolicy _adPolicy;
   SaveData _save;
@@ -189,6 +196,71 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
     final completed = isDailyDone ? dailyStreak - 1 : dailyStreak;
     return completed % Economy.dailyRewards.length;
   }
+
+  // Daily reminder
+
+  bool get hasReminders => _reminders != null;
+
+  /// Turns the reminder on or off. Returns false when the player does not
+  /// allow notifications, and then it stays off.
+  Future<bool> setReminder(bool value) async {
+    final reminders = _reminders;
+    if (reminders == null) return false;
+    final isAllowed = !value || await reminders.requestPermission();
+    if (isAllowed) {
+      analytics.log('daily_reminder', {'on': '$value'});
+      unawaited(_update(_save.copyWith(reminder: value)));
+      await _planReminder();
+    }
+    return isAllowed;
+  }
+
+  /// True once after the player opened the game from a reminder.
+  Future<bool> takeReminderTap() async => await _reminders?.takeTap() ?? false;
+
+  /// The switch must not claim something that the phone no longer allows, for
+  /// example after the save moved to a new phone.
+  Future<void> _refreshReminder() async {
+    final reminders = _reminders;
+    if (reminders == null || !_save.reminder) return;
+    if (!await reminders.isAllowed()) {
+      await _update(_save.copyWith(reminder: false));
+    }
+    await _planReminder();
+  }
+
+  Future<void> _planReminder() async {
+    final texts = lookupAppLocalizations(_locale);
+    final times = ReminderPlan.times(
+      _clock(),
+      isDone: (at) => _dayKey(at.toUtc()) == _save.lastDaily,
+    );
+    await _reminders?.plan(texts.dailyReminder, [
+      if (_save.reminder)
+        for (final at in times)
+          _keepsStreak(at)
+              ? Reminder(
+                  at: at,
+                  title: texts.streak(_save.dailyStreak),
+                  body: texts.keepStreak,
+                )
+              : Reminder(
+                  at: at,
+                  title: texts.dailyChallenge,
+                  body: texts.dailyReady,
+                ),
+    ]);
+  }
+
+  bool _keepsStreak(DateTime at) =>
+      _save.lastDaily == _dayKey(at.toUtc().subtract(const Duration(days: 1)));
+
+  Locale get _locale =>
+      GameLanguage.byCode(_save.language)?.locale ??
+      basicLocaleListResolution(
+        PlatformDispatcher.instance.locales,
+        GameLanguage.locales,
+      );
 
   // Levels
 
@@ -268,6 +340,7 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
         dailyStreak: streak,
       ),
     );
+    if (_save.reminder) unawaited(_planReminder());
     return WinReward(coins: reward.coins, boosters: reward.boosters);
   }
 
@@ -499,7 +572,10 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
   void setColorblind(bool value) => _update(_save.copyWith(colorblind: value));
 
   /// An empty [code] follows the language of the phone.
-  void setLanguage(String code) => _update(_save.copyWith(language: code));
+  void setLanguage(String code) {
+    _update(_save.copyWith(language: code));
+    if (_save.reminder) unawaited(_planReminder());
+  }
 
   /// Completes when the change is stored on the device.
   Future<void> _update(SaveData next) {

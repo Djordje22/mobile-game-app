@@ -33,6 +33,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyDone => 'Done for today. Come back tomorrow!';
 
   @override
+  String get dailyReminder => 'Daily reminder';
+
+  @override
+  String get dailyReminderHint =>
+      'In the evening, if today’s puzzle is still waiting';
+
+  @override
+  String get keepStreak => 'Solve today’s puzzle to keep your streak';
+
+  @override
+  String get allowNotifications =>
+      'Allow notifications for Gluggle in your phone’s settings';
+
+  @override
   String get dailyIntro =>
       'One new puzzle a day. Come back every day for bigger rewards.';
 

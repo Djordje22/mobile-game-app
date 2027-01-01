@@ -2,4 +2,6 @@
 <resources>
     <!-- Same as AppColors.skyTop, so the first Flutter frame does not flash. -->
     <color name="splash_background">#F3F7FF</color>
+    <!-- AppColors.primary, tints the icon of the daily reminder. -->
+    <color name="notification">#5B4BFF</color>
 </resources>

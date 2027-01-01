@@ -33,6 +33,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get dailyDone => 'Selesai untuk hari ini. Kembali besok!';
 
   @override
+  String get dailyReminder => 'Pengingat harian';
+
+  @override
+  String get dailyReminderHint =>
+      'Malam hari, jika puzzle hari ini masih menunggu';
+
+  @override
+  String get keepStreak =>
+      'Selesaikan puzzle hari ini agar rentetanmu tidak putus';
+
+  @override
+  String get allowNotifications =>
+      'Izinkan notifikasi Gluggle di setelan ponsel';
+
+  @override
   String get dailyIntro =>
       'Satu puzzle baru setiap hari. Kembali tiap hari untuk hadiah lebih besar.';
 

@@ -5,7 +5,7 @@ pages on 2026-12-31. The order of the owner's steps is in
 [MANUAL_STEPS.md](MANUAL_STEPS.md). The texts and pictures are described in
 [STORE_LISTING.md](STORE_LISTING.md).
 
-These answers fit version 0.4.0: AdMob, UMP consent and Google Play Billing, no
+These answers fit version 0.5.0: AdMob, UMP consent and Google Play Billing, no
 accounts, no server, no analytics. **Update the Data safety form and the privacy
 policy before a version with Firebase goes out.**
 
@@ -71,6 +71,7 @@ Not declared, on purpose:
 - **Purchases.** Google Play handles them, and the game keeps the receipt only
   on the phone. Data that stays on the device does not count as collected.
 - **Progress and settings.** They stay on the phone.
+- **The daily reminder.** The phone plans and shows it itself. Nothing is sent.
 
 ## The first upload
 

@@ -14,6 +14,10 @@
   "dailyChallenge": "Daily Challenge",
   "dailyReady": "A new puzzle is ready",
   "dailyDone": "Done for today. Come back tomorrow!",
+  "dailyReminder": "Daily reminder",
+  "dailyReminderHint": "In the evening, if today’s puzzle is still waiting",
+  "keepStreak": "Solve today’s puzzle to keep your streak",
+  "allowNotifications": "Allow notifications for Gluggle in your phone’s settings",
   "dailyIntro": "One new puzzle a day. Come back every day for bigger rewards.",
   "day": "Day {number}",
   "@day": {

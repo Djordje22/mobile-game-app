@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/economy.dart';
@@ -6,6 +8,7 @@ import '../l10n.dart';
 import '../theme/palette.dart';
 import 'chunky_button.dart';
 import 'common.dart';
+import 'store_widgets.dart';
 
 /// The seven-day reward track and the button to today's puzzle.
 class DailyPanel extends StatelessWidget {
@@ -60,6 +63,10 @@ class DailyPanel extends StatelessWidget {
               style: TextStyle(fontSize: app.isDailyDone ? 16 : 24),
             ),
           ),
+          if (app.hasReminders) ...[
+            const SizedBox(height: 10),
+            const _ReminderRow(),
+          ],
           TextButton(
             onPressed: onClose,
             child: Text(
@@ -68,6 +75,66 @@ class DailyPanel extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Turns the daily reminder on or off, and says so when the phone forbids it.
+Future<void> setDailyReminder(BuildContext context, bool value) async {
+  final isAllowed = await AppScope.read(context).setReminder(value);
+  if (!context.mounted) return;
+  if (isAllowed) {
+    // An earlier message is no longer true, and it covers the boosters.
+    ScaffoldMessenger.of(context).clearSnackBars();
+  } else {
+    showMessage(context, context.l10n.allowNotifications);
+  }
+}
+
+class _ReminderRow extends StatelessWidget {
+  const _ReminderRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final isOn = AppScope.of(context).save.reminder;
+    void toggle() => unawaited(setDailyReminder(context, !isOn));
+    return MergeSemantics(
+      child: Material(
+        color: const Color(0xFFF0F4FF),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: toggle,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 6, 0),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.notifications_rounded,
+                  color: AppColors.primary,
+                  size: 22,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      context.l10n.dailyReminder,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Switch(value: isOn, onChanged: (_) => toggle()),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

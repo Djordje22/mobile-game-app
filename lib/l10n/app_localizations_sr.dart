@@ -33,6 +33,19 @@ class AppLocalizationsSr extends AppLocalizations {
   String get dailyDone => 'Gotovo za danas. Vrati se sutra!';
 
   @override
+  String get dailyReminder => 'Dnevni podsetnik';
+
+  @override
+  String get dailyReminderHint => 'Uveče, ako te dnevna zagonetka još čeka';
+
+  @override
+  String get keepStreak => 'Reši današnju zagonetku i nastavi niz';
+
+  @override
+  String get allowNotifications =>
+      'Dozvoli obaveštenja za Gluggle u podešavanjima telefona';
+
+  @override
   String get dailyIntro =>
       'Svakog dana nova zagonetka. Dolazi svaki dan za veće nagrade.';
 

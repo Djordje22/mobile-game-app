@@ -2,6 +2,38 @@
 
 Newest entry first.
 
+## 2027-01-01: v0.5.0, levels in progress and the daily reminder
+
+**Done**
+
+- The current level and the Daily Challenge continue where the player left them,
+  with the undo history, free undos, the extra tube and revealed layers.
+  Restarts count across visits too, so Skip stays unlocked.
+- Daily reminder at 19:00, only while the puzzle of the day is unsolved: three
+  evenings in a row, one more a few days later, then silence until the player
+  returns. Tapping it opens the Daily Challenge.
+- After the Daily Challenge, the reward track shows the finished day.
+- MANUAL_STEPS.md says what can never be changed in the Play Console and AdMob.
+
+**Decisions**
+
+- A level in progress is a list of steps that is replayed (`SavedGame`,
+  `GameSession.replay`). It has its own key next to the save, so that a move
+  does not write the whole save and its backup. Steps that do not fit the level
+  are dropped, for example after an update that changed the level.
+- The reminder is our own `Reminders.kt` with `AlarmManager`. The plugin
+  `flutter_local_notifications` 23 needs compile SDK 37 and desugaring, which is
+  much for one notification. The alarm is inexact, because exact alarms need a
+  permission that Google Play reserves for clocks and calendars.
+
+**Fixed**
+
+- The first level opened after the menu had no tap sound and no vibration. The
+  listener was a lazy `late` field that nothing touched until the next level.
+
+**Next:** the owner's accounts (MANUAL_STEPS.md). Without them: gameplay video,
+music, backlog.
+
 ## 2026-12-31: v0.4.0, nine languages and Google Play preparation (Phases 7 and 8)
 
 **Done**

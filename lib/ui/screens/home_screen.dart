@@ -34,8 +34,31 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => AppScope.read(context).onResume(),
+      onResume: () {
+        AppScope.read(context).onResume();
+        unawaited(_followReminder());
+      },
     );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_followReminder()),
+    );
+  }
+
+  /// A tapped reminder leads straight to the Daily Challenge.
+  Future<void> _followReminder() async {
+    if (!mounted) return;
+    final app = AppScope.read(context);
+    if (!await app.takeReminderTap() || !mounted || app.isDailyDone) return;
+    setState(() => _isDailyOpen = true);
+  }
+
+  /// Shows the finished day on the reward track when the player comes back.
+  Future<void> _playDaily() async {
+    setState(() => _isDailyOpen = false);
+    await _open(const GameScreen.daily());
+    if (mounted && AppScope.read(context).isDailyDone) {
+      setState(() => _isDailyOpen = true);
+    }
   }
 
   @override
@@ -44,18 +67,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _open(Widget screen) {
-    unawaited(
-      Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 260),
-          pageBuilder: (_, _, _) => screen,
-          transitionsBuilder: (_, animation, _, child) =>
-              FadeTransition(opacity: animation, child: child),
-        ),
-      ),
-    );
-  }
+  Future<void> _open(Widget screen) => Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (_, _, _) => screen,
+      transitionsBuilder: (_, animation, _, child) =>
+          FadeTransition(opacity: animation, child: child),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -71,10 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (_isDailyOpen)
                 DailyPanel(
                   onClose: () => setState(() => _isDailyOpen = false),
-                  onPlay: () {
-                    setState(() => _isDailyOpen = false);
-                    _open(const GameScreen.daily());
-                  },
+                  onPlay: () => unawaited(_playDaily()),
                 ),
               if (_isNoAdsOpen)
                 NoAdsPanel(onClose: () => setState(() => _isNoAdsOpen = false)),

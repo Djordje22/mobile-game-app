@@ -100,7 +100,9 @@ continuous improvement.
 - [x] Boosters, skins, streak, ad counters and entitlements in the save
 - [x] Settings: sound, haptics, colorblind, version
 - [x] Settings: privacy choices, restore purchases
-- [ ] Settings still to come with their features: music, language, privacy policy
+- [x] Settings: language, privacy policy, daily reminder
+- [x] A level in progress survives leaving it and closing the game
+- [ ] Settings: music, together with the music itself
 - [x] Verify: a widget test plays levels 1 to 60 in a row, progress survives an app update on the emulator, no crashes
 - [ ] Verify on a real phone: smoothness, sound, vibration
 - [x] APK on a GitHub pre-release tagged `v0.1.0`. It is a release-mode build signed with the debug key, because debug mode stutters. CI builds the debug APK.
@@ -116,7 +118,7 @@ All numbers are in `lib/config/economy.dart`.
 - [x] Shop with tube styles and backgrounds for coins. The premium Aurora look came with Phase 5.
 - [x] Interactive tutorial on level 1, tips when a booster first appears
 - [x] Review prompt once after the win on level 15, never after a loss. Only in the `play` flavor, and only testable on a Play track.
-- [ ] Optional daily reminder notification, flag off by default, polite `POST_NOTIFICATIONS` request
+- [x] Optional daily reminder, off by default. Android asks for permission only when the player turns it on, in Settings or in the Daily Challenge panel.
 
 ### In-app updates (requested by the owner)
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:gluggle/ads/ad_service.dart';
+import 'package:gluggle/services/reminder_service.dart';
 import 'package:gluggle/store/billing_backend.dart';
 import 'package:gluggle/store/products.dart';
 
@@ -57,6 +58,37 @@ class FakeAds extends AdService {
 
   @override
   Future<void> showPrivacyOptions() async {}
+}
+
+/// Remembers the plan instead of handing it to the phone.
+class FakeReminders implements ReminderBackend {
+  bool allowed = true;
+  bool tapped = false;
+  int requests = 0;
+  String channel = '';
+  List<Reminder> planned = const [];
+
+  @override
+  Future<void> plan(String channel, List<Reminder> reminders) async {
+    this.channel = channel;
+    planned = reminders;
+  }
+
+  @override
+  Future<bool> isAllowed() async => allowed;
+
+  @override
+  Future<bool> requestPermission() async {
+    requests++;
+    return allowed;
+  }
+
+  @override
+  Future<bool> takeTap() async {
+    final wasTapped = tapped;
+    tapped = false;
+    return wasTapped;
+  }
 }
 
 /// A store like Google Play: it keeps purchases until they are consumed and

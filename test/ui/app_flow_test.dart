@@ -94,6 +94,7 @@ void main() {
     UpdateController? updates,
     FakeAds? ads,
     FakeStore? billing,
+    FakeReminders? reminders,
   ]) async {
     tester.view
       ..physicalSize = const Size(1080, 2280)
@@ -108,6 +109,7 @@ void main() {
       updates: updates,
       ads: ads,
       billing: billing,
+      reminders: reminders,
     );
     await state.store.start();
     await tester.pumpWidget(GluggleApp(state: state));
@@ -292,13 +294,13 @@ void main() {
   });
 
   /// Solves the open level and waits for the win panel.
-  Future<void> win(WidgetTester tester) async {
+  Future<void> win(WidgetTester tester, {String button = 'Next'}) async {
     final board = controllerOf(tester).board;
     for (final Move(:from, :to) in const Solver().solve(board).moves) {
       await _tapTube(tester, from);
       await _tapTube(tester, to);
     }
-    for (var i = 0; find.text('Next').evaluate().isEmpty; i++) {
+    for (var i = 0; find.text(button).evaluate().isEmpty; i++) {
       expect(i, lessThan(1500));
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -445,6 +447,51 @@ void main() {
     expect(state.isAdFree, isTrue);
     expect(state.save.coins, 1500 + Economy.coinsPerAd);
     expect(find.text('In bundle'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a reminder leads to the Daily Challenge and can be set there', (
+    tester,
+  ) async {
+    final reminders = FakeReminders()
+      ..tapped = true
+      ..allowed = false;
+    final state = await start(
+      tester,
+      const SaveData(level: 12),
+      null,
+      null,
+      null,
+      reminders,
+    );
+    await _run(tester, 300);
+    final row = find.text('Daily reminder');
+    await tester.tap(row);
+    await _run(tester, 500);
+    expect(state.save.reminder, isFalse);
+    expect(find.textContaining('Allow notifications'), findsOneWidget);
+
+    reminders.allowed = true;
+    await tester.tap(row);
+    await _run(tester, 500);
+    expect(state.save.reminder, isTrue);
+
+    await tester.tap(find.text('Play').last);
+    await _run(tester, 500);
+    // The puzzle of the day is made in the background.
+    for (var i = 0; find.byType(BoardView).evaluate().isEmpty; i++) {
+      expect(i, lessThan(100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+    await win(tester, button: 'Home');
+    await tester.tap(find.text('Home'));
+    await _run(tester, 600);
+    expect(find.text('Done for today. Come back tomorrow!'), findsWidgets);
+    expect(reminders.planned.first.title, '1 day in a row');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

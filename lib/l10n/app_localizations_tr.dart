@@ -33,6 +33,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dailyDone => 'Bugünlük bitti. Yarın yine gel!';
 
   @override
+  String get dailyReminder => 'Günlük hatırlatma';
+
+  @override
+  String get dailyReminderHint => 'Akşamları, günün bulmacası hâlâ bekliyorsa';
+
+  @override
+  String get keepStreak => 'Serini sürdürmek için bugünün bulmacasını çöz';
+
+  @override
+  String get allowNotifications =>
+      'Telefon ayarlarından Gluggle bildirimlerine izin ver';
+
+  @override
   String get dailyIntro =>
       'Her gün yeni bir bulmaca. Her gün gel, ödüller büyüsün.';
 

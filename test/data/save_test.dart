@@ -22,6 +22,7 @@ void main() {
     sound: false,
     boosters: {Booster.hint: 2},
     colorblind: true,
+    reminder: true,
     lastDaily: '2027-01-02',
     dailyStreak: 4,
     lastWin: '2027-01-02',

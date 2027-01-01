@@ -1,44 +1,82 @@
 # Owner checklist
 
 What only the owner can do, in order. Nothing earns money before steps 1 to 5
-are done. Fees and rules were checked on 2026-12-31.
+are done. Fees and rules were checked on 2027-01-01.
 
-## 0. Decide what becomes public
+## 0. Decide first
 
-Google shows some of the developer's details to everyone on Google Play. For a
-personal account these are your **legal name, country and developer email**. For
-an app that earns money, Google also shows your **full home address**, and
-traders must show a **phone number** too. It comes from the payments profile.
+No registered company is needed. A personal account
+[can earn money](https://support.google.com/googleplay/android-developer/answer/13634885)
+on Google Play, and AdMob treats individuals and organizations the same.
 
-- A **personal account** is the quickest way, with the address above in public.
-- An **organization account** shows the company's address and phone instead. It
-  needs a registered business and a free D-U-N-S number. It also skips the test
-  with 12 testers.
+**What becomes public.** For a personal account Google shows your **legal name,
+country and developer email**. For an app that earns money it also shows your
+**full address**, and for a trader a **phone number**. An organization account
+shows the company instead. It needs a registered business and a free D-U-N-S
+number, and skips the test with 12 testers.
 
-Every account must declare whether it is a trader. New accounts do it at once,
-older ones by 2027-02-01. Someone who earns money with a game regularly is
-usually a trader. Ask an accountant how to register this income in Serbia.
+**What can never be changed:**
 
-Sources: [required information](https://support.google.com/googleplay/android-developer/answer/13628312),
-[trader status](https://support.google.com/googleplay/android-developer/answer/17594752).
+| Choice | Answer | If it was wrong |
+|---|---|---|
+| Play: account type | Personal | Open a new account and transfer the game |
+| Play: country | Serbia | A new, verified payments profile |
+| AdMob: country | Serbia | No way described by Google |
+| AdMob: account type | Individual | No way described by Google |
+| AdMob: payment currency | USD, like Google Play in Serbia | No way described by Google |
+
+Developer name, email, phone, trader status and the AdMob time zone can be
+changed at any time.
+
+**Tax.** Ask an accountant before the first payout whether ad income and in-app
+purchases can be declared by an unregistered person in Serbia, and what to do
+about VAT: for buyers in Serbia, Google leaves it
+[to developers located in Serbia](https://support.google.com/googleplay/android-developer/answer/138000).
+
+Sources: [public details](https://support.google.com/googleplay/android-developer/answer/13628312),
+[trader status](https://support.google.com/googleplay/android-developer/answer/17594752),
+[account details](https://support.google.com/googleplay/android-developer/answer/13634081).
 
 ## 1. Google Play developer account
 
-1. Open <https://play.google.com/console/signup> and create a **personal**
-   account. Google charges a one-time registration fee and verifies your
-   identity.
-2. Open **Setup > Payments profile** and create one. Google pays developers in
-   Serbia, in USD.
-3. A new personal account must run a closed test with at least **12 testers for
-   14 days in a row** before the game can go public. Start collecting testers
-   now. 15 or more is safer.
+Use a private Google account that will stay yours, with two-step verification.
+
+1. Open <https://play.google.com/console/signup> and choose **Personal**.
+2. Create the payments profile: individual, Serbia, name and address **exactly as
+   on your ID**.
+3. Enter the developer name, email and phone number.
+4. Pay the one-time fee of $25. The card must be in your name and not prepaid.
+   Google does not return the fee when the identity check fails.
+5. Upload an ID for the identity check.
+6. Install the **Play Console** app on a real phone with Android 10 or newer, not
+   rooted, and sign in with the same account. This proves that you have a device.
+   Then confirm the phone number.
+7. Trader status: **trader**, because the game sells things regularly. New
+   accounts answer at once, older ones by 2027-02-01.
+8. Add a bank account. Google pays developers in Serbia in USD, around the 15th
+   of the next month.
+9. Enroll in the **15% service fee** if the console offers it. It is
+   [not automatic](https://support.google.com/googleplay/android-developer/answer/10632485).
+
+**Testers.** A new personal account needs **12 testers who stay opted in for 14
+days in a row** before the game can go public. Collect 15 to 20 Gmail addresses
+now. Testers need a Google account and an Android phone. Google asks for no
+earlier activity on their accounts, nor on yours. It does not say whether the
+owner counts, so do not count yourself. They should really play: Google can
+extend the test when they barely do.
 
 ## 2. AdMob account
 
-1. Open <https://admob.google.com> and sign in with the same Google account.
-2. **Apps > Add app > Android**. The game is not in a store yet, so answer "No".
+Possible right away, before the Play account is verified.
+
+1. Open <https://admob.google.com> with the same Google account. Country Serbia,
+   time zone Belgrade, currency USD. Confirm your phone number.
+2. **Payments > Set up payments**: **Individual**, the same name and address. A
+   letter with a PIN comes to this address after the first $10. Payouts start at
+   $100, around the 21st of the month.
+3. **Apps > Add app > Android**. The game is not in a store yet, so answer "No".
    Name: `Gluggle`.
-3. Create one ad unit of each kind, with these names:
+4. Create one ad unit of each kind, with these names:
 
    | Kind | Name | Setting |
    |---|---|---|
@@ -46,17 +84,20 @@ Sources: [required information](https://support.google.com/googleplay/android-de
    | Interstitial | `level_win` | |
    | Rewarded | `rewarded` | Reward: 1 `reward` |
 
-4. **Privacy & messaging > European regulations**: create and publish a message
-   for the app. Without it, ads in Europe are limited or missing.
-5. **Settings > Test devices**: add your own phone. Clicking your own real ads
+5. **Privacy & messaging > European regulations**: create a message for the app,
+   with the "Do not consent" button and the privacy policy
+   `https://djordje22.github.io/gluggle/privacy.html`, and publish it. Without
+   it, ads in Europe are limited or missing.
+6. **Settings > Test devices**: add your own phone. Clicking your own real ads
    can get the account banned.
-6. Copy `config/secrets.example.json` to `config/secrets.json` and fill in the
-   IDs. The app ID contains `~`, and the unit IDs contain `/`. Leave
-   `ADMOB_ANDROID_APP_OPEN_ID` empty. The file is gitignored.
+7. Copy `config/secrets.example.json` to `config/secrets.json` and fill in the
+   IDs, or send them to the developer. The app ID contains `~`, and the unit IDs
+   contain `/`. Leave `ADMOB_ANDROID_APP_OPEN_ID` empty. The file is gitignored.
 
-The next version made with `tool/release.sh` then shows real ads.
+The next version made with `tool/release.sh` then shows real ads. AdMob limits
+them until the game is in the store and approved.
 
-7. **Apps > app-ads.txt** shows a line with your publisher ID. Send it to the
+8. **Apps > app-ads.txt** shows a line with your publisher ID. Send it to the
    developer, or put it into
    [app-ads.txt](https://github.com/Djordje22/Djordje22.github.io/blob/main/app-ads.txt)
    yourself. Without it, many advertisers do not bid.

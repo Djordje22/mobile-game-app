@@ -261,6 +261,7 @@ void main() {
           haptics: HapticsService(enabled: false),
           ads: FakeAds()..privacyOptions = true,
           billing: FakeStore(),
+          reminders: FakeReminders(),
         );
         await state.store.start();
         await tester.pumpWidget(

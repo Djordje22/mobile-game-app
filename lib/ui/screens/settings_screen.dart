@@ -10,6 +10,7 @@ import '../l10n.dart';
 import '../theme/palette.dart';
 import '../widgets/chunky_button.dart';
 import '../widgets/common.dart';
+import '../widgets/daily_panel.dart';
 import '../widgets/language_panel.dart';
 import '../widgets/store_widgets.dart';
 import '../widgets/update_panel.dart';
@@ -81,6 +82,15 @@ class SettingsScreen extends StatelessWidget {
                           value: app.save.colorblind,
                           onChanged: app.setColorblind,
                         ),
+                        if (app.hasReminders)
+                          _Toggle(
+                            icon: Icons.notifications_rounded,
+                            title: context.l10n.dailyReminder,
+                            subtitle: context.l10n.dailyReminderHint,
+                            value: app.save.reminder,
+                            onChanged: (value) =>
+                                unawaited(setDailyReminder(context, value)),
+                          ),
                         const _LanguageRow(),
                       ],
                     ),

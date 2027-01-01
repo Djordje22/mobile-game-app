@@ -33,6 +33,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get dailyDone => 'Feito por hoje. Volte amanhã!';
 
   @override
+  String get dailyReminder => 'Lembrete diário';
+
+  @override
+  String get dailyReminderHint =>
+      'À noite, se o quebra-cabeça do dia ainda estiver esperando';
+
+  @override
+  String get keepStreak =>
+      'Resolva o quebra-cabeça de hoje para manter sua sequência';
+
+  @override
+  String get allowNotifications =>
+      'Permita as notificações do Gluggle nas configurações do celular';
+
+  @override
   String get dailyIntro =>
       'Um quebra-cabeça novo por dia. Volte todo dia e ganhe mais.';
 

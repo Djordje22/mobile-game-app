@@ -32,6 +32,7 @@ class SaveData {
     this.haptics = true,
     this.colorblind = false,
     this.language = '',
+    this.reminder = false,
     this.lastDaily = '',
     this.dailyStreak = 0,
     this.lastWin = '',
@@ -64,6 +65,9 @@ class SaveData {
 
   /// Code of the chosen language. Empty means the language of the phone.
   final String language;
+
+  /// Whether the player wants the daily reminder.
+  final bool reminder;
 
   /// Day of the last completed Daily Challenge.
   final String lastDaily;
@@ -115,6 +119,7 @@ class SaveData {
     bool? haptics,
     bool? colorblind,
     String? language,
+    bool? reminder,
     String? lastDaily,
     int? dailyStreak,
     String? lastWin,
@@ -139,6 +144,7 @@ class SaveData {
     haptics: haptics ?? this.haptics,
     colorblind: colorblind ?? this.colorblind,
     language: language ?? this.language,
+    reminder: reminder ?? this.reminder,
     lastDaily: lastDaily ?? this.lastDaily,
     dailyStreak: dailyStreak ?? this.dailyStreak,
     lastWin: lastWin ?? this.lastWin,
@@ -170,6 +176,7 @@ class SaveData {
     'haptics': haptics,
     'colorblind': colorblind,
     'language': language,
+    'reminder': reminder,
     'lastDaily': lastDaily,
     'dailyStreak': dailyStreak,
     'lastWin': lastWin,
@@ -229,6 +236,7 @@ class SaveData {
       haptics: read('haptics', defaults.haptics),
       colorblind: read('colorblind', defaults.colorblind),
       language: read('language', defaults.language),
+      reminder: read('reminder', defaults.reminder),
       lastDaily: read('lastDaily', defaults.lastDaily),
       dailyStreak: count('dailyStreak', defaults.dailyStreak),
       lastWin: read('lastWin', defaults.lastWin),

@@ -155,6 +155,30 @@ abstract class AppLocalizations {
   /// **'Done for today. Come back tomorrow!'**
   String get dailyDone;
 
+  /// No description provided for @dailyReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get dailyReminder;
+
+  /// No description provided for @dailyReminderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In the evening, if today’s puzzle is still waiting'**
+  String get dailyReminderHint;
+
+  /// No description provided for @keepStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Solve today’s puzzle to keep your streak'**
+  String get keepStreak;
+
+  /// No description provided for @allowNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for Gluggle in your phone’s settings'**
+  String get allowNotifications;
+
   /// No description provided for @dailyIntro.
   ///
   /// In en, this message translates to:
