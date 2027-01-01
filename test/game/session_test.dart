@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gluggle/game/board.dart';
 import 'package:gluggle/game/game_session.dart';
@@ -61,6 +63,56 @@ void main() {
     expect(session.board.length, 3);
     expect(session.extraTubes, 1);
     expect(session.hiddenIn(2), 0);
+  });
+
+  test('recorded steps bring back the same position', () {
+    final random = math.Random(7);
+    for (var round = 0; round < 40; round++) {
+      final level = _level([
+        [1, 2, 3, 4],
+        [4, 3, 2, 1],
+        [2, 1, 4, 3],
+        [3, 4, 1, 2],
+        [],
+        [],
+      ], hidden: true);
+      final session = GameSession(level);
+      for (var i = 0; i < 60; i++) {
+        switch (random.nextInt(12)) {
+          case 0 || 1:
+            session.undo();
+          case 2 when session.extraTubes == 0:
+            session.addTube();
+          default:
+            final tubes = session.board.length;
+            session.pour(Move(random.nextInt(tubes), random.nextInt(tubes)));
+        }
+      }
+      final copy = GameSession.replay(level, session.steps)!;
+      expect(copy.steps, session.steps);
+      expect(copy.extraTubes, session.extraTubes);
+      do {
+        expect(copy.board, session.board);
+        expect(copy.moves, session.moves);
+        for (var tube = 0; tube < copy.board.length; tube++) {
+          expect(copy.hiddenIn(tube), session.hiddenIn(tube));
+        }
+      } while (session.undo() && copy.undo());
+      expect(copy.canUndo, isFalse);
+    }
+  });
+
+  test('steps that do not fit the level are refused', () {
+    final level = _level([
+      [1, 2],
+      [2, 1],
+      [],
+    ]);
+    expect(GameSession.replay(level, ''), isNotNull);
+    expect(GameSession.replay(level, '02'), isNotNull);
+    for (final steps in ['01', '0', '09', '<', '02<<', '0?', '-1', '0+']) {
+      expect(GameSession.replay(level, steps), isNull, reason: steps);
+    }
   });
 
   test('hidden layers reveal when exposed and stay revealed', () {

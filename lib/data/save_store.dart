@@ -2,11 +2,17 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../game/saved_game.dart';
 import 'save_data.dart';
 
 abstract interface class SaveStore {
   Future<SaveData> load();
   Future<void> save(SaveData data);
+
+  /// Levels in progress, by slot. They are stored apart from the save, which
+  /// grows with every level and does not need to be written on every move.
+  Future<Map<String, SavedGame>> loadGames();
+  Future<void> saveGames(Map<String, SavedGame> games);
 }
 
 /// Stores the save as JSON. The previous save is kept as a backup, in case the
@@ -17,6 +23,7 @@ class PreferencesSaveStore implements SaveStore {
 
   static const String _key = 'save';
   static const String _backupKey = 'save_backup';
+  static const String _gamesKey = 'games';
 
   final SharedPreferencesAsync _preferences;
   String? _lastWritten;
@@ -48,11 +55,33 @@ class PreferencesSaveStore implements SaveStore {
     });
   }
 
+  @override
+  Future<Map<String, SavedGame>> loadGames() async {
+    final json = _decode(await _preferences.getString(_gamesKey));
+    return {
+      for (final MapEntry(:key, :value) in (json ?? const {}).entries)
+        key: ?SavedGame.fromJson(value),
+    };
+  }
+
+  @override
+  Future<void> saveGames(Map<String, SavedGame> games) {
+    final text = jsonEncode(games);
+    return _pending = _pending.then(
+      (_) => _preferences.setString(_gamesKey, text),
+    );
+  }
+
   static SaveData? _parse(String? text) {
+    final json = _decode(text);
+    return json == null ? null : SaveData.fromJson(json);
+  }
+
+  static Map<String, Object?>? _decode(String? text) {
     if (text == null) return null;
     try {
       final json = jsonDecode(text);
-      return json is Map<String, Object?> ? SaveData.fromJson(json) : null;
+      return json is Map<String, Object?> ? json : null;
     } on FormatException {
       return null;
     }
@@ -64,9 +93,17 @@ class MemorySaveStore implements SaveStore {
   MemorySaveStore([this.data = const SaveData()]);
 
   SaveData data;
+  Map<String, SavedGame> games = const {};
 
   @override
   Future<SaveData> load() async => data;
+
+  @override
+  Future<Map<String, SavedGame>> loadGames() async => games;
+
+  @override
+  Future<void> saveGames(Map<String, SavedGame> games) async =>
+      this.games = games;
 
   @override
   Future<void> save(SaveData data) async => this.data = data;

@@ -8,6 +8,7 @@ import '../../game/board.dart';
 import '../../game/game_session.dart';
 import '../../game/level.dart';
 import '../../game/move.dart';
+import '../../game/saved_game.dart';
 import '../../game/solver.dart';
 
 /// Something the board view has to show.
@@ -58,8 +59,17 @@ enum HintResult {
 /// Input and rules for one level. Taps change the logical board at once; the
 /// view catches up with animations, so a player never waits for them.
 class GameController extends ChangeNotifier {
-  GameController(Level level, {this.isGuided = false})
+  /// Continues [saved] if it belongs to [level].
+  GameController(Level level, {this.isGuided = false, SavedGame? saved})
     : _session = GameSession(level) {
+    if (saved != null && saved.isFor(level)) {
+      final session = GameSession.replay(level, saved.steps);
+      if (session != null && !session.isWon) {
+        _session = session;
+        _undosLeft = saved.undosLeft;
+        unawaited(_checkDeadlock());
+      }
+    }
     _updateGuide();
   }
 
@@ -90,6 +100,9 @@ class GameController extends ChangeNotifier {
   int? get selected => _selected;
   Move? get hint => _hint;
   int get undosLeft => _undosLeft;
+
+  /// What the player did so far, see [GameSession.steps].
+  String get steps => _session.steps;
   bool get isWon => _session.isWon;
 
   /// The position is proven lost.

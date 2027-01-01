@@ -16,8 +16,9 @@ Level _level(int number, [LevelKind kind = LevelKind.normal]) => Level(
   par: 10,
   kind: kind,
   board: Board.of([
-    [1, 1, 1],
-    [1],
+    [1, 2, 1, 2],
+    [2, 1, 2, 1],
+    [],
   ]),
 );
 
@@ -131,13 +132,53 @@ void main() {
       final level = _level(1);
       app
         ..noteRestart(level)
-        ..noteRestart(_level(2))
         ..noteRestart(level);
+      expect(app.canSkip(level), isFalse);
+      // Playing on must not reset the count.
+      app.saveGame(level, steps: '10', undosLeft: 5);
       expect(app.canSkip(level), isFalse);
       app.noteRestart(level);
       expect(app.canSkip(level), isTrue);
       app.skipLevel(level);
       expect(app.save.level, 2);
+      expect(app.canSkip(level), isFalse);
+    });
+  });
+
+  group('levels in progress', () {
+    final daily = _level(20270310, LevelKind.daily);
+
+    test('a level and the Daily Challenge are kept side by side', () {
+      final app = create()
+        ..saveGame(_level(4), steps: '10', undosLeft: 2)
+        ..saveGame(daily, steps: '1001', undosLeft: 5);
+      expect(app.gameOn(_level(4))!.steps, '10');
+      expect(app.gameOn(_level(4))!.undosLeft, 2);
+      expect(app.gameOn(daily)!.steps, '1001');
+
+      app.completeLevel(daily, moves: 3);
+      expect(app.gameOn(daily), isNull);
+      expect(app.gameOn(_level(4)), isNotNull);
+      app.completeLevel(_level(4), moves: 3);
+      expect(app.gameOn(_level(4)), isNull);
+    });
+
+    test('a game does not carry over to another level or board', () {
+      final app = create()
+        ..saveGame(_level(4), steps: '10', undosLeft: 2)
+        ..saveGame(daily, steps: '10', undosLeft: 2);
+      expect(app.gameOn(_level(5)), isNull);
+      expect(app.gameOn(_level(20270311, LevelKind.daily)), isNull);
+      final changed = Level(
+        number: 4,
+        par: 10,
+        board: Board.of([
+          [2, 1, 1, 2],
+          [2, 1, 2, 1],
+          [],
+        ]),
+      );
+      expect(app.gameOn(changed), isNull);
     });
   });
 

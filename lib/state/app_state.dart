@@ -18,6 +18,7 @@ import '../data/level_repository.dart';
 import '../data/save_data.dart';
 import '../data/save_store.dart';
 import '../game/level.dart';
+import '../game/saved_game.dart';
 import '../services/analytics.dart';
 import '../services/audio_service.dart';
 import '../services/haptics_service.dart';
@@ -60,6 +61,7 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
     required this.levels,
     required this._store,
     required this._save,
+    this._games = const {},
     this.versionName = '',
     AudioService? audio,
     HapticsService? haptics,
@@ -88,9 +90,10 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
 
   static Future<AppState> load() async {
     final store = PreferencesSaveStore();
-    final (levels, save, package) = await (
+    final (levels, save, games, package) = await (
       LevelRepository.load(),
       store.load(),
+      store.loadGames(),
       PackageInfo.fromPlatform(),
     ).wait;
     final state = AppState(
@@ -101,6 +104,7 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
         coins: AppConfig.startCoins > 0 ? AppConfig.startCoins : null,
         sessions: save.sessions + 1,
       ),
+      games: games,
       versionName: package.version,
       updates: UpdateController(
         currentVersionCode: int.tryParse(package.buildNumber) ?? 0,
@@ -151,8 +155,8 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
   final AdPolicy _adPolicy;
   SaveData _save;
 
-  /// Restarts per level since the app started. Skip Level unlocks from it.
-  final Map<int, int> _restarts = {};
+  /// Levels in progress: at most one normal level and one Daily Challenge.
+  Map<String, SavedGame> _games;
 
   SaveData get save => _save;
 
@@ -188,8 +192,37 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
 
   // Levels
 
+  static String _slot(Level level) =>
+      level.kind == LevelKind.daily ? 'daily' : 'level';
+
+  /// The unfinished attempt at [level], or null.
+  SavedGame? gameOn(Level level) {
+    final game = _games[_slot(level)];
+    return game != null && game.isFor(level) ? game : null;
+  }
+
+  /// Remembers where the player is, so that leaving the level costs nothing.
+  void saveGame(Level level, {required String steps, required int undosLeft}) =>
+      _putGame(
+        level,
+        SavedGame(
+          number: level.number,
+          start: level.encode(),
+          steps: steps,
+          undosLeft: undosLeft,
+          restarts: gameOn(level)?.restarts ?? 0,
+        ),
+      );
+
+  void _putGame(Level level, SavedGame? game) {
+    _games = {..._games}..remove(_slot(level));
+    if (game != null) _games[_slot(level)] = game;
+    unawaited(_store.saveGames(_games));
+  }
+
   /// Records a win and pays for it.
   WinReward completeLevel(Level level, {required int moves}) {
+    _putGame(level, null);
     if (level.kind == LevelKind.daily) return _completeDaily();
     final day = _dayKey(today);
     final reward = WinReward(
@@ -200,7 +233,6 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
     );
     final previous = _save.results[level.number];
     final isBest = previous == null || moves < previous.moves;
-    _restarts.remove(level.number);
     _update(
       _save.copyWith(
         coins: _save.coins + reward.total,
@@ -239,17 +271,27 @@ class AppState extends ChangeNotifier implements PurchaseLedger {
     return WinReward(coins: reward.coins, boosters: reward.boosters);
   }
 
+  /// Call when the player starts [level] over.
   void noteRestart(Level level) {
-    _restarts[level.number] = (_restarts[level.number] ?? 0) + 1;
+    _putGame(
+      level,
+      SavedGame(
+        number: level.number,
+        start: level.encode(),
+        undosLeft: Economy.undosPerLevel,
+        restarts: (gameOn(level)?.restarts ?? 0) + 1,
+      ),
+    );
     notifyListeners();
   }
 
   bool canSkip(Level level) =>
       level.kind != LevelKind.daily &&
-      (_restarts[level.number] ?? 0) >= Economy.restartsBeforeSkip;
+      (gameOn(level)?.restarts ?? 0) >= Economy.restartsBeforeSkip;
 
   /// Moves past [level] without a result. Pay for it first.
   void skipLevel(Level level) {
+    _putGame(level, null);
     if (level.number < _save.level) return;
     _update(_save.copyWith(level: level.number + 1));
   }

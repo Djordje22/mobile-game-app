@@ -28,14 +28,48 @@ class GameSession {
     : _board = level.board,
       _hidden = _initialHidden(level);
 
+  /// Repeats recorded [steps]. Returns null when they do not fit the level.
+  static GameSession? replay(Level level, String steps) {
+    final session = GameSession(level);
+    for (var i = 0; i < steps.length; i++) {
+      switch (steps[i]) {
+        case _undoStep:
+          if (!session.undo()) return null;
+        case _tubeStep:
+          session.addTube();
+        case final from:
+          if (++i == steps.length) return null;
+          final move = (_tubeAt(from), _tubeAt(steps[i]));
+          final tubes = session.board.length;
+          if (move case (final from?, final to?)
+              when from < tubes && to < tubes) {
+            if (session.pour(Move(from, to)) == 0) return null;
+          } else {
+            return null;
+          }
+      }
+    }
+    return session;
+  }
+
+  static const String _undoStep = '<';
+  static const String _tubeStep = '+';
+  static int? _tubeAt(String digit) => int.tryParse(digit, radix: 36);
+
   final Level level;
   final List<Board> _history = [];
   final List<int> _hidden;
   Board _board;
   int _moves = 0;
   int _extraTubes = 0;
+  final StringBuffer _steps = StringBuffer();
 
   Board get board => _board;
+
+  /// Everything the player did, for [replay]: two base-36 digits per pour,
+  /// `<` for undo and `+` for an extra tube. Undone pours stay in the list,
+  /// because what they revealed stays visible.
+  String get steps => _steps.toString();
 
   /// Pours made so far. Undo takes one back.
   int get moves => _moves;
@@ -53,6 +87,9 @@ class GameSession {
     _history.add(_board);
     _board = _board.pour(move.from, move.to);
     _moves++;
+    _steps
+      ..write(move.from.toRadixString(36))
+      ..write(move.to.toRadixString(36));
     _reveal();
     return amount;
   }
@@ -62,6 +99,7 @@ class GameSession {
     if (_history.isEmpty) return false;
     _board = _history.removeLast();
     _moves--;
+    _steps.write(_undoStep);
     return true;
   }
 
@@ -73,6 +111,7 @@ class GameSession {
     }
     _hidden.add(0);
     _extraTubes++;
+    _steps.write(_tubeStep);
   }
 
   void _reveal() {

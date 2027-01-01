@@ -103,6 +103,7 @@ void main() {
       levels: levels,
       store: store,
       save: save ?? const SaveData(),
+      games: await store.loadGames(),
       haptics: HapticsService(enabled: false),
       updates: updates,
       ads: ads,
@@ -223,6 +224,69 @@ void main() {
     await tester.tap(find.text('Close'));
     await _run(tester, 100);
     expect(find.text('Not enough coins'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a level in progress is still there after leaving the game', (
+    tester,
+  ) async {
+    const save = SaveData(level: 12, boosters: {Booster.tube: 1});
+    final state = await start(tester, save);
+    await tester.tap(find.text('Play'));
+    await _run(tester, 500);
+    final first = controllerOf(tester);
+    Future<void> pour() async {
+      final move = controllerOf(tester).board.usefulMoves.first;
+      await _tapTube(tester, move.from);
+      await _tapTube(tester, move.to);
+      await _run(tester, 1100);
+    }
+
+    await pour();
+    await pour();
+    await tester.tap(find.text('Tube'));
+    await _run(tester, 100);
+    await pour();
+    await tester.tap(find.text('Undo'));
+    await _run(tester, 100);
+    await pour();
+    final board = first.board;
+    expect(first.moves, 3);
+
+    void expectSame() {
+      final controller = controllerOf(tester);
+      expect(controller, isNot(same(first)));
+      expect(controller.board, board);
+      expect(controller.moves, 3);
+      expect(controller.undosLeft, Economy.undosPerLevel - 1);
+      expect(controller.canAddTube, isFalse);
+    }
+
+    await tester.tap(find.bySemanticsLabel('Home'));
+    await _run(tester, 500);
+    await tester.tap(find.text('Play'));
+    await _run(tester, 500);
+    expectSame();
+
+    // The same after the app was closed.
+    await tester.pumpWidget(const SizedBox());
+    await start(tester, state.save);
+    await tester.tap(find.text('Play'));
+    await _run(tester, 500);
+    expectSame();
+    await tester.tap(find.text('Undo'));
+    await _run(tester, 100);
+    expect(controllerOf(tester).moves, 2);
+
+    await tester.tap(find.text('Restart'));
+    await _run(tester, 100);
+    await tester.pumpWidget(const SizedBox());
+    await start(tester, state.save);
+    await tester.tap(find.text('Play'));
+    await _run(tester, 500);
+    expect(controllerOf(tester).moves, 0);
+    expect(controllerOf(tester).board, (await levels.level(12)).board);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

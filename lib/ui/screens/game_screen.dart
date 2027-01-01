@@ -68,8 +68,11 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) return;
     final previous = _controller;
     setState(() {
-      _controller = GameController(level, isGuided: level.number == 1)
-        ..addListener(_onChanged);
+      _controller = GameController(
+        level,
+        isGuided: level.number == 1,
+        saved: app.gameOn(level),
+      )..addListener(_onChanged);
       _tip = _tipFor(level);
       _win = null;
       _stuckDismissed = false;
@@ -116,15 +119,29 @@ class _GameScreenState extends State<GameScreen> {
       case PourEvent():
         _app.haptics.light();
         _boardSettled = false;
+        _save();
       case RejectEvent():
         _app.audio.play(Sfx.invalid, volume: 0.7);
         _app.haptics.light();
       case ResetEvent():
         _boardSettled = true;
+        _save();
       case SelectEvent():
         _app.audio.play(Sfx.tap, volume: 0.6);
         _app.haptics.select();
     }
+  }
+
+  /// A won level is recorded when the board settles. Until then the last saved
+  /// move stands, so that closing the game in between cannot lose the win.
+  void _save() {
+    final controller = _controller!;
+    if (controller.isWon) return;
+    _app.saveGame(
+      controller.level,
+      steps: controller.steps,
+      undosLeft: controller.undosLeft,
+    );
   }
 
   /// A tip the player has not seen yet, for a level that introduces something.
@@ -407,7 +424,13 @@ class _EventTap extends StatefulWidget {
 }
 
 class _EventTapState extends State<_EventTap> {
-  late StreamSubscription<BoardEvent> _subscription = _listen();
+  late StreamSubscription<BoardEvent> _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = _listen();
+  }
 
   StreamSubscription<BoardEvent> _listen() =>
       widget.events.listen((event) => widget.onEvent(event));

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gluggle/config/economy.dart';
 import 'package:gluggle/data/save_data.dart';
 import 'package:gluggle/data/save_store.dart';
+import 'package:gluggle/game/saved_game.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -83,6 +84,33 @@ void main() {
     ]);
     expect((await PreferencesSaveStore().load()).level, 20);
   });
+
+  test(
+    'levels in progress survive a restart, broken ones are dropped',
+    () async {
+      expect(await PreferencesSaveStore().loadGames(), isEmpty);
+      await PreferencesSaveStore().saveGames(const {
+        'level': SavedGame(
+          number: 12,
+          start: '9.4.2.0.1234',
+          steps: '02<+31',
+          undosLeft: 3,
+          restarts: 2,
+        ),
+      });
+      final game = (await PreferencesSaveStore().loadGames())['level']!;
+      expect(
+        (game.number, game.start, game.steps, game.undosLeft, game.restarts),
+        (12, '9.4.2.0.1234', '02<+31', 3, 2),
+      );
+
+      final preferences = SharedPreferencesAsync();
+      await preferences.setString('games', '{"level": {"number": 3}, "x": 1}');
+      expect(await PreferencesSaveStore().loadGames(), isEmpty);
+      await preferences.setString('games', '{"level": ');
+      expect(await PreferencesSaveStore().loadGames(), isEmpty);
+    },
+  );
 
   test('bad or missing fields fall back to defaults', () {
     final data = SaveData.fromJson(
