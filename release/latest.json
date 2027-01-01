@@ -1,13 +1,13 @@
 {
-  "versionCode": 4,
-  "versionName": "0.4.0",
+  "versionCode": 5,
+  "versionName": "0.5.0",
   "minVersionCode": 0,
-  "url": "https://github.com/Djordje22/mobile-game-app/releases/download/v0.4.0/gluggle-v0.4.0.apk",
-  "sha256": "115af17341eb92ac1aaf119ec84b7daa65354d452a1ceec3a1ab5d821236dd00",
-  "size": 35812394,
+  "url": "https://github.com/Djordje22/mobile-game-app/releases/download/v0.5.0/gluggle-v0.5.0.apk",
+  "sha256": "a7f3b71400b427ce0671fcffd7d10773c72a2882eddc7504e5c5d4c59fe3431e",
+  "size": 35911614,
   "notes": [
-    "The game now speaks nine languages. Pick yours in Settings.",
-    "Better on small phones and with large text",
-    "Themed icon on Android 13 and later"
+    "Levels continue where you left them, even after you close the game",
+    "New: a daily reminder for the Daily Challenge, if you want one",
+    "Fixed: the first level you opened had no tap sound and no vibration"
   ]
 }
